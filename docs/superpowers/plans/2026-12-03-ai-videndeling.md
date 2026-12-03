@@ -34,7 +34,7 @@
 
 ---
 
-### Opgave 1: Grundlag – kopi, oprydning og lukket adgang
+### Task 1: Grundlag – kopi, oprydning og lukket adgang
 
 **Filer:**
 - Kopiér alt fra `arma-dania/Videndeling` undtagen `.git` og `README.md`.
@@ -59,7 +59,7 @@
 - [ ] Kør `npm install && npm test && npm run build`. Forventet: testene består, og bygningen lykkes. `App.jsx` er stadig den gamle, så den må gerne importere de fjernede pakker indtil opgave 4. Er det et problem, så fjern de to importlinjer og `læsFil`-afsnittet allerede her.
 - [ ] Commit "Grundlag kopieret fra Videndeling (<commit-sha>); adgang lukker uden kode".
 
-### Opgave 2: `src/model.js` – rene hjælpefunktioner
+### Task 2: `src/model.js` – rene hjælpefunktioner
 
 **Filer:** Opret `src/model.js`. Test: `tests/model.test.js`.
 
@@ -112,7 +112,7 @@ Flyt disse uændret fra Videndelings `App.jsx`: `erWebadresse`, `normaliserUrl`,
 - [ ] Kør `npm test`. Forventet: PASS.
 - [ ] Commit "model.js: links, videotjenester, mærker og filtre".
 
-### Opgave 3: `src/prompts.js` – AI-prompts
+### Task 3: `src/prompts.js` – AI-prompts
 
 **Filer:** Opret `src/prompts.js`. Test: `tests/prompts.test.js`.
 
@@ -146,7 +146,7 @@ Alle prompts beder om svar **kun** som JSON uden markdown, som i Videndeling. To
 - [ ] Kør `npm test`. Forventet: PASS.
 - [ ] Commit "prompts.js: website, video og søgning".
 
-### Opgave 4: Landingsside, login og datalag
+### Task 4: Landingsside, login og datalag
 
 **Filer:**
 - Opret: `src/stil.js` (Videndelings `STIL` med accentfarven skiftet, `--rod*` omdøbt til `--acc*`, og nye klasser til landingsside, faner, mærker og foldefelt).
@@ -178,7 +178,7 @@ Alle prompts beder om svar **kun** som JSON uden markdown, som i Videndeling. To
 - [ ] Kør `npm test && npm run build`. Forventet: testene består, og bygningen lykkes.
 - [ ] Commit "Landingsside med navn og kode".
 
-### Opgave 5: Kataloget – kort, faner, mærkefilter, søgning, redigering og papirkurv
+### Task 5: Kataloget – kort, faner, mærkefilter, søgning, redigering og papirkurv
 
 **Filer:**
 - Opret: `src/Opslag.jsx` (kort og redigering).
@@ -211,7 +211,7 @@ Alle prompts beder om svar **kun** som JSON uden markdown, som i Videndeling. To
 - [ ] Kør `npm test && npm run build`. Forventet: testene består, og bygningen lykkes.
 - [ ] Commit "Kataloget: faner, mærker, søgning og redigering".
 
-### Opgave 6: Formularen – del en video eller et website
+### Task 6: Formularen – del en video eller et website
 
 **Filer:**
 - Opret: `src/Formular.jsx`.
@@ -253,7 +253,7 @@ Alle prompts beder om svar **kun** som JSON uden markdown, som i Videndeling. To
 - [ ] Kør `npm run build && npm run e2e`. Forventet: alle scenarier OK.
 - [ ] Commit "Formular til video og website + e2e-tjek".
 
-### Opgave 7: README og aflevering
+### Task 7: README og aflevering
 
 **Filer:**
 - Opret: `README.md`.
