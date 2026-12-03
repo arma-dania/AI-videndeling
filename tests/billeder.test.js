@@ -119,7 +119,13 @@ const felt = (tagName, isContentEditable = false) => ({ nodeType: 1, tagName, is
 test("billedeFraIndsæt: tekst og billede ind i et tekstfelt går igennem som tekst", () => {
   for (const mål of [felt("TEXTAREA"), felt("INPUT"), felt("DIV", true)]) {
     assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/plain", "Files"], mål })), null);
-    assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/html", "Files"], mål })), null);
+  }
+  assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/html", "Files"], mål: felt("DIV", true) })), null);
+});
+
+test("billedeFraIndsæt: 'Kopiér billede' (billede + kun text/html) i et tekstfelt giver billedet", () => {
+  for (const mål of [felt("TEXTAREA"), felt("INPUT")]) {
+    assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/html", "Files"], mål })), "BLOB");
   }
 });
 

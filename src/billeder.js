@@ -75,9 +75,18 @@ export async function skalér(kilde) {
 /*  Ctrl+V                                                             */
 /* ------------------------------------------------------------------ */
 
-function erRedigerbar(el) {
+const TEKSTINPUT = ["text", "url", "search", "email", "tel", "password", "number", ""];
+
+/* Ville feltet selv indsætte noget af det, der ligger på udklipsholderen?
+   Tekstfelter tager kun text/plain; contenteditable tager også text/html.
+   (Chromes "Kopiér billede" giver billede + text/html uden text/plain.) */
+function tagerTeksten(el, typer) {
   if (!el || el.nodeType !== 1) return false;
-  return el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "INPUT";
+  if (el.isContentEditable) return typer.includes("text/plain") || typer.includes("text/html");
+  const erTekstfelt =
+    el.tagName === "TEXTAREA" ||
+    (el.tagName === "INPUT" && TEKSTINPUT.includes((el.type || "").toLowerCase()));
+  return erTekstfelt && typer.includes("text/plain");
 }
 
 /* Billedfilen i et paste-event, eller null hvis eventet skal have lov at gå videre.
@@ -87,8 +96,7 @@ export function billedeFraIndsæt(e) {
   const data = e && e.clipboardData;
   if (!data) return null;
   const typer = [...(data.types || [])];
-  const harTekst = typer.includes("text/plain") || typer.includes("text/html");
-  if (harTekst && erRedigerbar(e.target)) return null;
+  if (tagerTeksten(e.target, typer)) return null;
   const fil = [...(data.items || [])].find((i) => i.kind === "file" && i.type.startsWith("image/"));
   return (fil && fil.getAsFile()) || null;
 }
