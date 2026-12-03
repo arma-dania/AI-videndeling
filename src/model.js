@@ -156,10 +156,11 @@ export function alleMærker(opslag, felt) {
   return [...set.values()].sort((a, b) => a.localeCompare(b, "da"));
 }
 
-export function filtrerOpslag(opslag, { formaal, maerke } = {}) {
+export function filtrerOpslag(opslag, { formaal, maerke, art } = {}) {
   const m = maerke ? maerke.toLowerCase() : "";
   return aktive(opslag).filter((p) => {
     if (formaal && p.formaal !== formaal) return false;
+    if (art && p.art !== art) return false;
     if (m && ![...(p.vaerktoejer || []), ...(p.fag || [])].some((x) => x.toLowerCase() === m)) return false;
     return true;
   });

@@ -196,7 +196,17 @@ try {
     await page.getByRole("button", { name: "Til forberedelsen" }).first().click();
     await page.waitForTimeout(200);
     if ((await page.locator("li.vd-post").count()) !== 1) throw new Error("fanen filtrerede ikke");
-    await page.getByRole("button", { name: "Alle" }).first().click();
+    await page.getByRole("button", { name: "Alle", exact: true }).first().click();
+    await page.getByRole("button", { name: "Videoer" }).click();
+    await page.waitForTimeout(200);
+    if ((await page.locator("li.vd-post").count()) !== 1) throw new Error("typefilteret Videoer viste ikke kun videoer");
+    await synlig(page.getByRole("link", { name: /Se video i Panopto/ }));
+    await page.getByRole("button", { name: "Alle typer" }).click();
+    await page.locator("li.vd-post button.vd-chip", { hasText: "Website" }).first().click();
+    await page.waitForTimeout(200);
+    if ((await page.locator("li.vd-post").count()) !== 1) throw new Error("klik på typen Website filtrerede ikke");
+    await synlig(page.getByRole("link", { name: "Quizzer med Claude" }));
+    await page.getByRole("button", { name: "Alle typer" }).click();
   });
 
   await scenarie("(e) 401 ved genindlæsning sender tilbage til landingssiden med navnet", async () => {

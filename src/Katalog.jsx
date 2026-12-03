@@ -31,6 +31,7 @@ export default function Katalog({ opslag, onRet, onSlet, onGendan, onNy, nyId = 
   const [søgefejl, setSøgefejl] = useState("");
   const [formaal, setFormaal] = useState("");
   const [maerke, setMaerke] = useState("");
+  const [art, setArt] = useState("");
   const [sortering, setSortering] = useState("dato");
   const [omvendt, setOmvendt] = useState(false);
   const [papirkurv, setPapirkurv] = useState(false);
@@ -98,7 +99,7 @@ export default function Katalog({ opslag, onRet, onSlet, onGendan, onNy, nyId = 
   };
 
   /* Rækkefølge og filtrering */
-  const filtreret = filtrerOpslag(aktive, { formaal, maerke });
+  const filtreret = filtrerOpslag(aktive, { formaal, maerke, art });
   let viste;
   const begrundelser = new Map();
   if (resultat) {
@@ -294,6 +295,19 @@ export default function Katalog({ opslag, onRet, onSlet, onGendan, onNy, nyId = 
             ))}
           </div>
         )}
+        <div className="vd-gruppe" role="group" aria-label="Type">
+          <span className="vd-etiket">Type</span>
+          {[["", "Alle typer"], ["Video", "Videoer"], ["Website", "Websites"]].map(([v, t]) => (
+            <button
+              key={t}
+              className="vd-tab"
+              aria-pressed={art === v}
+              onClick={() => setArt(v)}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
         {maerke && (
           <div className="vd-gruppe">
             <span className="vd-etiket">Mærkefilter</span>
@@ -332,6 +346,7 @@ export default function Katalog({ opslag, onRet, onSlet, onGendan, onNy, nyId = 
               onSlet={slet}
               onRet={onRet}
               onMaerke={setMaerke}
+              onArt={setArt}
               forslagVaerktoejer={forslagVaerktoejer}
               forslagFag={forslagFag}
             />

@@ -61,6 +61,20 @@ test("filtrerOpslag", () => {
   assert.equal(filtrerOpslag(liste, {}).length, 3);
 });
 
+test("filtrerOpslag på art", () => {
+  const liste = [
+    op({ id: "v", art: "Video", formaal: "Til forberedelsen" }),
+    op({ id: "w", art: "Website", formaal: "Til forberedelsen" }),
+    op({ id: "u", art: "Video", formaal: "Til undervisningen" }),
+  ];
+  assert.deepEqual(filtrerOpslag(liste, { art: "Video" }).map((p) => p.id), ["v", "u"]);
+  assert.deepEqual(
+    filtrerOpslag(liste, { art: "Video", formaal: "Til forberedelsen" }).map((p) => p.id),
+    ["v"]
+  );
+  assert.equal(filtrerOpslag(liste, { art: "" }).length, 3);
+});
+
 test("søgetekst", () => {
   const t = søgetekst(op({ saadan: "Brug Claude", kilde: { viser: "En SKÆRMOPTAGELSE" } }));
   assert.ok(t.includes("skærmoptagelse"));

@@ -123,6 +123,7 @@ export default function Opslag({
   onSlet,
   onRet,
   onMaerke,
+  onArt,
   forslagVaerktoejer = [],
   forslagFag = [],
 }) {
@@ -346,7 +347,9 @@ export default function Opslag({
         </details>
       )}
       <div className="vd-meta">
-        <span className="vd-chip">{post.art}</span>
+        <button className="vd-chip" title={`Vis kun ${post.art === "Video" ? "videoer" : "websites"}`} onClick={() => onArt(post.art)}>
+          {post.art}
+        </button>
         {mærker.map((m, i) => (
           <button key={`${i}:${m}`} className="vd-chip" title={`Vis kun opslag med ${m}`} onClick={() => onMaerke(m)}>
             {m}

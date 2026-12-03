@@ -2,7 +2,7 @@
 
 En lille, fælles side hvor kolleger deler gode AI-værktøjer og -erfaringer: en
 video eller et website, med en kort tekst om, hvad det kan bruges til. Opslagene
-kan filtreres på formål (*Til undervisningen* eller *Til forberedelsen*), på
+kan filtreres på formål (*Til undervisningen* eller *Til forberedelsen*), på type (video eller website), på
 værktøj (Claude, ChatGPT, Copilot, Gemini, NotebookLM, Canva, Netlify m.fl.) og
 på fag. Siden er tænkt som en fane i Teams, men virker i enhver browser.
 
