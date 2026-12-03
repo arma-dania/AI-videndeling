@@ -22,6 +22,7 @@ export default function Landing({ navn: startNavn, fejl: startFejl, onGåInd }) 
 
   return (
     <main className="vd-landing">
+      <img className="vd-landing-logo" src="/dania-logo.svg" alt="Erhvervsakademi Dania" />
       <h1>AI videndeling</h1>
       <p className="intro">
         Her deler vi videoer og websites, vi selv har lavet med AI – til undervisningen og til

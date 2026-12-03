@@ -1,8 +1,8 @@
-/* Typografi og farver til AI videndeling. Accent: #1D5C87. */
+/* Typografi og farver til AI videndeling. Accent: #cb142a. */
 export const STIL = `
 @import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&display=swap');
 
-.vd { --acc:#1D5C87; --acc-dyb:#123F5E; --acc-lys:#EAF2F8;
+.vd { --acc:#cb142a; --acc-dyb:#8E0E1D; --acc-lys:#FDEEF0;
       --blaek:#1A1418; --graa:#6E6369; --linje:#E8DDE0; --hvid:#FFFFFF;
       background:var(--hvid); color:var(--blaek); min-height:100vh;
       font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -21,6 +21,9 @@ export const STIL = `
 .vd-top { background:var(--acc); color:#fff; }
 .vd-top-ind { max-width:980px; margin:0 auto; padding:18px 22px;
   display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.vd-top-venstre { display:flex; align-items:center; gap:14px; min-width:0; }
+.vd-top-logo { background:#fff; border-radius:4px; padding:6px 10px; display:flex; flex:none; }
+.vd-top-logo img { height:34px; width:auto; display:block; }
 .vd-mærke { font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800;
   font-size:23px; letter-spacing:-0.03em; line-height:1.1; margin:0; }
 .vd-mærke span { display:block; font-family:"IBM Plex Mono",monospace; font-weight:400;
@@ -214,6 +217,7 @@ textarea.vd-lang { min-height:150px; font-size:14px; }
 
 /* Landingsside */
 .vd-landing { max-width:640px; margin:0 auto; padding:72px 22px 60px; }
+.vd-landing-logo { display:block; width:180px; height:auto; margin:0 0 28px; }
 .vd-landing h1 { font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800;
   font-size:clamp(34px,6vw,48px); letter-spacing:-0.03em; line-height:1.1; margin:0 0 18px; color:var(--acc); }
 .vd-landing .intro { font-size:18px; color:#40383D; margin:0 0 34px; }

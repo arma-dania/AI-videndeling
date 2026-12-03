@@ -136,7 +136,10 @@ export default function App() {
         <>
           <header className="vd-top">
             <div className="vd-top-ind">
-              <h1 className="vd-mærke">AI videndeling</h1>
+              <div className="vd-top-venstre">
+                <span className="vd-top-logo"><img src="/dania-logo.svg" alt="Erhvervsakademi Dania" /></span>
+                <h1 className="vd-mærke">AI videndeling</h1>
+              </div>
               <button className="vd-del" onClick={logUd}>Log ud</button>
             </div>
           </header>
