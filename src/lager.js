@@ -31,6 +31,35 @@ export function gemKode(kode) {
   }
 }
 
+const NAVNENOEGLE = "aividendeling:navn";
+
+export function hentNavn() {
+  try {
+    return localStorage.getItem(NAVNENOEGLE) || "";
+  } catch {
+    return "";
+  }
+}
+
+export function gemNavn(navn) {
+  try {
+    localStorage.setItem(NAVNENOEGLE, navn);
+  } catch {
+    /* privat vindue o.l. */
+  }
+}
+
+// Sletter både kode og navn — bruges ved "Log ud"
+export function glemAlt() {
+  kodeIHukommelsen = "";
+  try {
+    localStorage.removeItem(KODENOEGLE);
+    localStorage.removeItem(NAVNENOEGLE);
+  } catch {
+    /* privat vindue o.l. */
+  }
+}
+
 // Headeren skal være ren ASCII, så koden URI-kodes (æ, ø, å)
 export function adgangshoveder() {
   const k = hentKode();
