@@ -7,7 +7,7 @@
 // Svarer med:  { titel, beskrivelse, tekst, billede }
 
 import { adgangNægtet } from "../lib/adgang.mjs";
-import { erTilladt } from "../lib/sikker-url.mjs";
+import { erTilladt, sikkerFetch } from "../lib/sikker-url.mjs";
 
 const MAKS_TEGN = 15000;
 
@@ -97,9 +97,8 @@ export default async (request) => {
 
   try {
     const afbryd = AbortSignal.timeout(8000);
-    const side = await fetch(mål.toString(), {
+    const side = await sikkerFetch(mål.toString(), {
       signal: afbryd,
-      redirect: "follow",
       headers: {
         // Nogle sider afviser kald uden en almindelig browserprofil
         "User-Agent":

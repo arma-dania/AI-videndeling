@@ -96,3 +96,79 @@ test("hent-side: returnerer absolut og:image", async () => {
     else process.env.VIDENDELING_KODE = før;
   }
 });
+
+test("hent-billede: omdirigering til intern adresse afvises, intern adresse hentes aldrig", async () => {
+  const kald1 = [];
+  const f = async (u) => {
+    kald1.push(u);
+    return new Response(null, { status: 302, headers: { location: "http://169.254.169.254/" } });
+  };
+  const r = await kald(f, "?url=https://a.dk/x.png");
+  assert.ok(r.status === 400 || (await r.json()).fejl);
+  assert.deepEqual(kald1, ["https://a.dk/x.png"]);
+});
+
+test("hent-billede: tilladt omdirigering følges (relativ Location)", async () => {
+  const kald1 = [];
+  const f = async (u) => {
+    kald1.push(u);
+    if (kald1.length === 1) return new Response(null, { status: 301, headers: { location: "/ny.png" } });
+    return new Response(new Uint8Array([7]), { headers: { "content-type": "image/png" } });
+  };
+  const r = await (await kald(f, "?url=https://a.dk/x.png")).json();
+  assert.deepEqual(kald1, ["https://a.dk/x.png", "https://a.dk/ny.png"]);
+  assert.equal(r.type, "image/png");
+});
+
+test("hent-billede: for mange omdirigeringer afvises", async () => {
+  const f = async () => new Response(null, { status: 302, headers: { location: "https://a.dk/igen" } });
+  assert.ok((await (await kald(f, "?url=https://a.dk/x.png")).json()).fejl);
+});
+
+test("hent-billede: stor content-length afvises", async () => {
+  const f = async () =>
+    new Response(new Uint8Array(10), {
+      headers: { "content-type": "image/png", "content-length": String(5 * 1024 * 1024) },
+    });
+  assert.ok((await (await kald(f, "?url=https://a.dk/x.png")).json()).fejl);
+});
+
+test("hent-billede: stor strøm uden content-length afvises og stoppes", async () => {
+  let sendt = 0;
+  const strøm = new ReadableStream({
+    pull(c) {
+      sendt++;
+      c.enqueue(new Uint8Array(1024 * 1024));
+      if (sendt > 50) c.close();
+    },
+  });
+  const f = async () => new Response(strøm, { headers: { "content-type": "image/png" } });
+  assert.ok((await (await kald(f, "?url=https://a.dk/x.png")).json()).fejl);
+  assert.ok(sendt < 20, "strømmen skulle være afbrudt, sendt=" + sendt);
+});
+
+test("hent-billede: ?side= med intern adresse → 400 uden fetch", async () => {
+  assert.equal((await kald(ingenFetch, "?side=http://10.0.0.1/")).status, 400);
+});
+
+test("hent-side: omdirigering til intern adresse hentes ikke", async () => {
+  const før = process.env.VIDENDELING_KODE;
+  process.env.VIDENDELING_KODE = KODE;
+  const orig = globalThis.fetch;
+  const kald1 = [];
+  globalThis.fetch = async (u) => {
+    kald1.push(String(u));
+    return new Response(null, { status: 302, headers: { location: "http://10.0.0.5/" } });
+  };
+  try {
+    const r = await hentSide(
+      new Request("https://example.com/f?url=https://a.dk/side", { headers: { "x-vidensdeling-kode": KODE } })
+    );
+    assert.ok((await r.json()).fejl);
+    assert.deepEqual(kald1, ["https://a.dk/side"]);
+  } finally {
+    globalThis.fetch = orig;
+    if (før === undefined) delete process.env.VIDENDELING_KODE;
+    else process.env.VIDENDELING_KODE = før;
+  }
+});

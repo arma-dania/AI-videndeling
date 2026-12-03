@@ -1,6 +1,7 @@
 // netlify/lib/sikker-url.mjs
 //
 // Simpelt værn mod at funktionerne bruges til at nå interne adresser.
+// Bemærk: DNS-tricks (fx 127.0.0.1.nip.io) dækkes ikke.
 
 export function erTilladt(u) {
   if (u.protocol !== "http:" && u.protocol !== "https:") return false;
@@ -16,4 +17,20 @@ export function erTilladt(u) {
     if (a === 169 && b === 254) return false;
   }
   return true;
+}
+
+const MAKS_OMDIRIGERINGER = 3;
+
+/* fetch der selv følger omdirigeringer og tjekker erTilladt for hvert led */
+export async function sikkerFetch(url, options = {}, fetchFn = fetch) {
+  let aktuel = new URL(url);
+  for (let led = 0; ; led++) {
+    if (!erTilladt(aktuel)) throw new Error("Adressen er ikke tilladt");
+    const r = await fetchFn(aktuel.toString(), { ...options, redirect: "manual" });
+    if (r.status < 300 || r.status >= 400) return r;
+    const sted = r.headers.get("location");
+    if (!sted) return r;
+    if (led >= MAKS_OMDIRIGERINGER) throw new Error("For mange omdirigeringer");
+    aktuel = new URL(sted, aktuel);
+  }
 }

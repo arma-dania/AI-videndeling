@@ -7,7 +7,7 @@
 // Svarer med:  { type, data }  eller  { fejl }
 
 import { adgangNægtet } from "../lib/adgang.mjs";
-import { erTilladt } from "../lib/sikker-url.mjs";
+import { erTilladt, sikkerFetch } from "../lib/sikker-url.mjs";
 import { skærmbilledeUrl } from "../lib/billede-url.mjs";
 
 const MAKS_BYTES = 4 * 1024 * 1024;
@@ -45,15 +45,18 @@ export function lavHåndtering(fetchFn) {
     }
 
     try {
-      const r = await fetchFn(mål.toString(), {
-        signal: AbortSignal.timeout(20000),
-        redirect: "follow",
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (compatible; AI-videndeling/1.0; +https://netlify.app)",
-          Accept: "image/*",
+      const r = await sikkerFetch(
+        mål.toString(),
+        {
+          signal: AbortSignal.timeout(20000),
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (compatible; AI-videndeling/1.0; +https://netlify.app)",
+            Accept: "image/*",
+          },
         },
-      });
+        fetchFn
+      );
       if (!r.ok) return svar({ fejl: `Billedet svarede ${r.status}` });
 
       const type = r.headers.get("content-type") || "";
@@ -63,8 +66,23 @@ export function lavHåndtering(fetchFn) {
       const længde = Number(r.headers.get("content-length"));
       if (længde > MAKS_BYTES) return svar({ fejl: "Billedet er for stort" });
 
-      const bytes = Buffer.from(await r.arrayBuffer());
-      if (bytes.length > MAKS_BYTES) return svar({ fejl: "Billedet er for stort" });
+      // Læs som strøm og stop så snart grænsen er passeret
+      const dele = [];
+      let i_alt = 0;
+      if (r.body) {
+        const læser = r.body.getReader();
+        for (;;) {
+          const { done, value } = await læser.read();
+          if (done) break;
+          i_alt += value.length;
+          if (i_alt > MAKS_BYTES) {
+            await læser.cancel();
+            return svar({ fejl: "Billedet er for stort" });
+          }
+          dele.push(value);
+        }
+      }
+      const bytes = Buffer.concat(dele);
 
       return svar({
         type: type.split(";")[0].trim().toLowerCase(),
