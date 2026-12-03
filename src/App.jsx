@@ -5,6 +5,7 @@ import { idag } from "./model.js";
 import { STIL } from "./stil.js";
 import Katalog from "./Katalog.jsx";
 import Landing from "./Landing.jsx";
+import Formular from "./Formular.jsx";
 
 export default function App() {
   const [navn, setNavn] = useState(hentNavn);
@@ -13,6 +14,7 @@ export default function App() {
   const [fejl, setFejl] = useState("");
   const [landingFejl, setLandingFejl] = useState("");
   const [visning, setVisning] = useState("katalog"); // "katalog" | "ny"
+  const [nyId, setNyId] = useState("");
 
   function sendTilbage() {
     setLandingFejl("Koden er blevet ændret. Skriv den nye kode.");
@@ -94,6 +96,17 @@ export default function App() {
     return ok;
   }
 
+  async function gem(post) {
+    const ok = await ændr(() => gemOpslag(post));
+    if (ok) {
+      lægIListen(post);
+      setNavn(post.navn);
+      setNyId(post.id);
+      setVisning("katalog");
+    }
+    return ok;
+  }
+
   async function slet(id) {
     const post = (opslag || []).find((p) => p.id === id);
     if (!post) return false;
@@ -130,13 +143,12 @@ export default function App() {
             {fejl && <div className="vd-fejl vd-fejl-top" role="alert">{fejl}</div>}
             {opslag === null && !fejl && <p>Henter …</p>}
             {visning === "ny" ? (
-              <section className="vd-form">
-                <h2>Del noget</h2>
-                <p className="intro">Delingsformularen kommer i næste opgave.</p>
-                <button className="vd-annuller" onClick={() => setVisning("katalog")}>
-                  Tilbage
-                </button>
-              </section>
+              <Formular
+                navn={navn}
+                opslag={opslag || []}
+                onGem={gem}
+                onAnnuller={() => setVisning("katalog")}
+              />
             ) : (
               opslag !== null && (
                 <Katalog
@@ -146,6 +158,7 @@ export default function App() {
                   onSlet={slet}
                   onGendan={gendan}
                   onNy={() => setVisning("ny")}
+                  nyId={nyId}
                 />
               )
             )}
