@@ -163,6 +163,25 @@ try {
     if (gemt.vaerktoejer[0] !== "Claude") throw new Error("mærket blev ikke rettet til kendt stavemåde");
   });
 
+  await scenarie("(c2) skift fra website til video rydder AI'ens titel og beskrivelse", async () => {
+    await page.getByRole("button", { name: "+ Del" }).first().click();
+    await page.getByLabel("Link 1", { exact: true }).fill("https://react-side.netlify.app");
+    await page.getByRole("button", { name: "Lad AI'en læse websitet" }).click();
+    await page.getByText("Hvad gør sitet? (et par sætninger)").locator("..").locator("textarea").fill("Siden laver quizzer til dansktimerne.");
+    await page.getByRole("button", { name: "Lad AI'en læse websitet" }).click();
+    await synlig(page.getByRole("button", { name: "Gem" }));
+    if ((await page.getByLabel("Titel").inputValue()) !== "Quizzer med Claude") throw new Error("website-titel ikke udfyldt");
+    await page.getByRole("button", { name: "Del en video" }).click();
+    await page.getByText("Hvad viser videoen?").locator("..").locator("textarea").fill("en gennemgang");
+    await page.getByText("Hvad kan man bruge det til?").locator("..").locator("textarea").fill("at undervise");
+    await page.getByRole("button", { name: "Skriv selv" }).click();
+    await synlig(page.getByRole("button", { name: "Gem" }));
+    if ((await page.getByLabel("Titel").inputValue()) !== "") throw new Error("titlen blev ikke ryddet ved skift til video");
+    if ((await page.getByLabel("Beskrivelse").inputValue()).includes("quizzer")) throw new Error("website-beskrivelsen blev ikke ryddet");
+    await page.getByRole("button", { name: "Annuller" }).click();
+    await page.locator("li.vd-post").first().waitFor();
+  });
+
   await scenarie("(d) mærke og formålsfane filtrerer kataloget", async () => {
     await page.locator("li.vd-post").first().waitFor();
     await skærm(page, 1280, "e2e-katalog-1280.png");

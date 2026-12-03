@@ -347,8 +347,8 @@ export default function Opslag({
       )}
       <div className="vd-meta">
         <span className="vd-chip">{post.art}</span>
-        {mærker.map((m) => (
-          <button key={m} className="vd-chip" title={`Vis kun opslag med ${m}`} onClick={() => onMaerke(m)}>
+        {mærker.map((m, i) => (
+          <button key={`${i}:${m}`} className="vd-chip" title={`Vis kun opslag med ${m}`} onClick={() => onMaerke(m)}>
             {m}
           </button>
         ))}

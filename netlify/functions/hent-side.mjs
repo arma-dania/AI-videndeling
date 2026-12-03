@@ -1,4 +1,4 @@
-// netlify/functions/hent-side.js
+// netlify/functions/hent-side.mjs
 //
 // Henter en offentlig webside på serveren og returnerer den som ren tekst.
 // Browseren må ikke selv hente fremmede sider (CORS), men det må serveren.

@@ -15,6 +15,7 @@ export default function Landing({ navn: startNavn, fejl: startFejl, onGåInd }) 
     setFejl("");
     const svar = await onGåInd(navn.trim(), kode.trim());
     if (svar === "forkert") setFejl("Koden er forkert.");
+    else if (svar && svar.fejl) setFejl(svar.fejl);
     else if (svar === "fejl") setFejl("Siden kunne ikke kontakte serveren. Prøv igen om lidt.");
     setArbejder(false);
   }

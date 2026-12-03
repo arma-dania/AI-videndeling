@@ -1,11 +1,10 @@
 // src/lager.js
 //
-// Giver appen et "storage", der opfører sig som det window.storage,
-// koden blev skrevet til inde i Claude. Alt ligger i fælles lagring,
-// så alle kolleger ser det samme katalog.
+// Klientens adgang til serverens fælles lagring (Netlify-funktionen
+// "lager"), så alle kolleger ser det samme katalog. Her ligger også den
+// fælles adgangskode og det huskede navn i browseren.
 //
-// Bruges i App.jsx med linjen:
-//     import { storage } from "./lager.js";
+// Bruges af src/data.js, som importerer { storage, adgangshoveder }.
 
 /* ------------------------------------------------------------------ */
 /*  Fælles adgangskode                                                 */
@@ -79,6 +78,12 @@ async function kald(krop) {
   if (!svar.ok) {
     const fejl = new Error(`Lagerfejl ${svar.status}`);
     fejl.status = svar.status;
+    try {
+      const d = await svar.json();
+      if (d && typeof d.fejl === "string") fejl.serverFejl = d.fejl;
+    } catch {
+      /* svaret var ikke JSON */
+    }
     throw fejl;
   }
   return svar.json();

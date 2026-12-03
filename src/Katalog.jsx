@@ -62,12 +62,18 @@ export default function Katalog({ opslag, onRet, onSlet, onGendan, onNy, nyId = 
     setSøger(true);
     const katalog = forfiltrer(q, aktive).map((p) => ({
       id: p.id,
+      art: p.art,
       titel: p.titel,
       beskrivelse: (p.beskrivelse || "").slice(0, 800),
       formaal: p.formaal,
       vaerktoejer: p.vaerktoejer,
       fag: p.fag,
       saadan: (p.saadan || "").slice(0, 400),
+      kilde: Object.fromEntries(
+        ["viser", "brug", "om"]
+          .filter((k) => p.kilde && typeof p.kilde[k] === "string" && p.kilde[k].trim())
+          .map((k) => [k, p.kilde[k].slice(0, 300)])
+      ),
       navn: p.navn,
       dato: p.dato,
     }));

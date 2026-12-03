@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { FORMAAL, STARTVAERKTOEJER, ER_YOUTUBE, erVideoLink, rensLinks, rensMærker, alleMærker, nytOpslag, udtrækJson, idag } from "./model.js";
 import { websitePrompt, videoPrompt, videoTekstUdenAI } from "./prompts.js";
 import { spørgClaude, hentSideTekst, hentYouTubeInfo, medDetalje } from "./data.js";
@@ -57,17 +57,33 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
   const forslagFag = alleMærker(opslag, "fag");
   const video = art === "Video";
 
+  const valgtSelv = useRef(false); // brugeren har selv valgt art med knapperne
+
+  /* Alt, AI'en har skrevet, eller som hører til den anden art, ryddes: en video må
+     kun beskrives ud fra det, afsenderen selv har skrevet. */
   function skiftArt(ny) {
     if (ny === art) return;
     setArt(ny);
     setForslag(false);
     setVisOm(false);
     setFejl("");
+    setTitel("");
+    setBeskrivelse("");
+    setOm("");
+    setVaerktoejer([]);
+    setFag([]);
   }
 
-  /* Skifter til video, når det første link er en videotjeneste */
+  function vælgArt(ny) {
+    valgtSelv.current = true;
+    skiftArt(ny);
+  }
+
+  /* Skifter til video, når det første link ændres fra et almindeligt link til en videotjeneste,
+     men aldrig efter at brugeren selv har valgt art */
   function rettLinks(nye) {
-    if (nye[0] && nye[0].url !== links[0].url && erVideoLink(nye[0].url)) skiftArt("Video");
+    const før = links[0] ? links[0].url : "";
+    if (!valgtSelv.current && nye[0] && !erVideoLink(før) && erVideoLink(nye[0].url)) skiftArt("Video");
     setLinks(nye);
   }
 
@@ -88,6 +104,7 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
       if (!svar) throw new Error("Uventet svar");
       fyld(svar);
     } catch (e) {
+      if (video) setBeskrivelse(videoTekstUdenAI({ viser: viser.trim(), brug: brug.trim() }));
       setFejl(
         medDetalje(
           "AI'en kunne ikke lave et forslag. Skriv titel og beskrivelse selv herunder.",
@@ -168,6 +185,8 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
     const renset = rensLinks(links);
     if (renset.fejl) return setFejl(renset.fejl);
     if (!navn.trim()) return setFejl("Skriv dit navn.");
+    if (video && !viser.trim()) return setFejl("Skriv, hvad videoen viser.");
+    if (video && !brug.trim()) return setFejl("Skriv, hvad man kan bruge det til.");
     if (!titel.trim()) return setFejl("Skriv en titel.");
     if (!beskrivelse.trim()) return setFejl("Skriv en beskrivelse.");
     const kilde = video
@@ -248,7 +267,7 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
         </div>
         <div className="vd-faner" role="group" aria-label="Hvad deler du?">
           {[["Video", "Del en video"], ["Website", "Del et website"]].map(([v, tekst]) => (
-            <button key={v} type="button" className="vd-fane" aria-pressed={art === v} onClick={() => skiftArt(v)}>
+            <button key={v} type="button" className="vd-fane" aria-pressed={art === v} onClick={() => vælgArt(v)}>
               {tekst}
             </button>
           ))}

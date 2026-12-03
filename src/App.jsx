@@ -53,7 +53,8 @@ export default function App() {
     } catch (e) {
       if (gammelKode) gemKode(gammelKode);
       else glemAlt();
-      return e.status === 401 ? "forkert" : "fejl";
+      if (e.status === 401) return "forkert";
+      return e.serverFejl ? { fejl: e.serverFejl } : "fejl";
     }
   }
 

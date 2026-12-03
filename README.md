@@ -2,7 +2,7 @@
 
 En lille, fælles side hvor kolleger deler gode AI-værktøjer og -erfaringer: en
 video eller et website, med en kort tekst om, hvad det kan bruges til. Opslagene
-kan sorteres på formål (*Til undervisningen* eller *Til forberedelsen*), på
+kan filtreres på formål (*Til undervisningen* eller *Til forberedelsen*), på
 værktøj (Claude, ChatGPT, Copilot, Gemini, NotebookLM, Canva, Netlify m.fl.) og
 på fag. Siden er tænkt som en fane i Teams, men virker i enhver browser.
 
@@ -57,7 +57,8 @@ I Netlify: **Site configuration → Environment variables**.
 
 **Vigtigt:** Uden `VIDENDELING_KODE` er siden lukket. Alle funktioner svarer
 da med en fejl (500), så ingen kan læse, slette eller bruge jeres
-API-nøgle ved et uheld. Gå til **Deploys → Trigger deploy → Deploy site**, så
+API-nøgle ved et uheld. Vælg en lang kode (fx fire tilfældige ord), for der er
+ingen grænse for, hvor mange gæt man kan komme med. Gå til **Deploys → Trigger deploy → Deploy site**, så
 variablerne slår igennem.
 
 ## Trin 5 — Test siden

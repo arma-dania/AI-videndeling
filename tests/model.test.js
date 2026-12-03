@@ -14,6 +14,11 @@ test("videoTjeneste genkender tjenester", () => {
   assert.equal(videoTjeneste("https://teams.microsoft.com/l/x"), "Teams");
   assert.equal(videoTjeneste("https://web.microsoftstream.com/video/x"), "Teams");
   assert.equal(videoTjeneste("https://pestle-overblik.netlify.app"), null);
+  assert.equal(videoTjeneste("https://x.streamlit.app"), null);
+  assert.equal(videoTjeneste("https://livestream-quiz.netlify.app"), null);
+  assert.equal(videoTjeneste("https://www.loom.com/share/livestream-demo"), "Loom");
+  assert.equal(videoTjeneste("https://vimeo.com/channels/streamers"), "Vimeo");
+  assert.equal(videoTjeneste("https://firma.sharepoint.com/:v:/s/team/video"), "Teams");
 });
 
 test("erVideoLink: kendt tjeneste eller videofil", () => {

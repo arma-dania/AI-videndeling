@@ -93,10 +93,15 @@ export function videoTjeneste(url) {
   const vært = værtsnavn(url);
   if (vært.includes("panopto")) return "Panopto";
   if (ER_YOUTUBE.test(u) || /(^|\.)youtube\.com$/.test(vært) || vært === "youtu.be") return "YouTube";
-  if (u.includes("teams.microsoft") || (u.includes("sharepoint.com") && u.includes("/:v:/")) || u.includes("stream"))
+  if (/(^|\.)loom\.com$/.test(vært)) return "Loom";
+  if (/(^|\.)vimeo\.com$/.test(vært)) return "Vimeo";
+  if (
+    vært === "teams.microsoft.com" ||
+    vært === "stream.microsoft.com" ||
+    /(^|\.)microsoftstream\.com$/.test(vært) ||
+    (/(^|\.)sharepoint\.com$/.test(vært) && u.includes("/:v:/"))
+  )
     return "Teams";
-  if (vært.includes("loom.com")) return "Loom";
-  if (vært.includes("vimeo.com")) return "Vimeo";
   return null;
 }
 
