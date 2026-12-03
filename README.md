@@ -91,6 +91,17 @@ så Teams-fanen bliver stående.
   `aividendeling:navn`. Bliver den gemte kode ugyldig (fx fordi den er skiftet),
   sendes man tilbage til forsiden med navnet udfyldt.
 
+## Billeder
+
+- Hvert opslag kan have et billede. Det findes automatisk i denne rækkefølge:
+  YouTube-miniature, sidens delingsbillede (`og:image`) og, kun for websites, et
+  skærmbillede af forsiden fra tjenesten thum.io (gratis, ingen nøgle). Den
+  delte adresse sendes til thum.io, så den må ikke være hemmelig.
+- Man kan altid bruge sit eget billede (upload eller Ctrl+V), fx til Panopto.
+- Serveren henter billedet (`hent-billede`); browseren skalerer det til højst
+  1000 px som JPEG og gemmer det under `aividendeling:billede:<id>`. Opslaget
+  får `billede: true`. Kan billedet ikke hentes, kan man stadig dele.
+
 ## Skift af kode
 
 Ret `VIDENDELING_KODE` i Netlify og udgiv siden igen. Kollegerne bliver så bedt
