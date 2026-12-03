@@ -242,6 +242,12 @@ textarea.vd-lang { min-height:150px; font-size:14px; }
 
 /* Foldefelt */
 .vd-foldefelt { border:1px solid var(--linje); border-radius:5px; margin-top:12px; }
-.vd-foldefelt > summary { cursor:pointer; padding:10px 14px; font-weight:600; color:var(--acc-dyb); }
+.vd-foldefelt > summary { list-style:none; cursor:pointer; padding:10px 14px; font-weight:600; color:var(--acc-dyb); }
 .vd-foldefelt > div { padding:0 14px 14px; }
+.vd-foldefelt > summary::-webkit-details-marker { display:none; }
+.vd-hero-top { display:flex; justify-content:space-between; align-items:flex-start; gap:16px; flex-wrap:wrap; }
+.vd-hero-top .vd-knap { padding:11px 22px; }
+.vd-faner { flex-wrap:wrap; }
+.vd-chip { background:none; font:inherit; font-size:12.5px; }
+button.vd-chip:hover { border-color:var(--acc); color:var(--acc-dyb); }
 `;

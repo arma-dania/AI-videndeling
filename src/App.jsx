@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useCallback } from "react";
 import { gemKode, hentKode, hentNavn, gemNavn, glemAlt } from "./lager.js";
 import { hentOpslag, gemOpslag } from "./data.js";
+import { idag } from "./model.js";
 import { STIL } from "./stil.js";
+import Katalog from "./Katalog.jsx";
 import Landing from "./Landing.jsx";
 
 export default function App() {
@@ -9,6 +11,14 @@ export default function App() {
   const [inde, setInde] = useState(() => !!hentKode());
   const [opslag, setOpslag] = useState(null);
   const [fejl, setFejl] = useState("");
+  const [landingFejl, setLandingFejl] = useState("");
+  const [visning, setVisning] = useState("katalog"); // "katalog" | "ny"
+
+  function sendTilbage() {
+    setLandingFejl("Koden er blevet ændret. Skriv den nye kode.");
+    setVisning("katalog");
+    setInde(false);
+  }
 
   // Gemt kode, der ikke længere gælder (401), sender tilbage til landingssiden
   const indlæs = useCallback(async () => {
@@ -16,14 +26,14 @@ export default function App() {
       setOpslag(await hentOpslag());
       setFejl("");
     } catch (e) {
-      if (e.status === 401) setInde(false);
+      if (e.status === 401) sendTilbage();
       else setFejl("Kataloget kunne ikke hentes. Prøv at genindlæse siden.");
     }
   }, []);
 
   useEffect(() => {
-    if (inde) indlæs();
-  }, [inde, indlæs]);
+    if (inde && opslag === null) indlæs();
+  }, [inde, opslag, indlæs]);
 
   // Koden tjekkes ved at hente opslagene med den nye kode
   async function gåInd(nytNavn, kode) {
@@ -35,6 +45,7 @@ export default function App() {
       setNavn(nytNavn);
       setOpslag(hentet);
       setFejl("");
+      setLandingFejl("");
       setInde(true);
       return "ok";
     } catch (e) {
@@ -48,21 +59,65 @@ export default function App() {
     glemAlt();
     setNavn("");
     setOpslag(null);
+    setLandingFejl("");
+    setVisning("katalog");
     setInde(false);
   }
 
-  // Til Katalog (opgave 5): gem et opslag og læg det ind i listen
-  async function gem(post) {
-    await gemOpslag(post);
-    setOpslag((gamle) => [post, ...(gamle || []).filter((p) => p.id !== post.id)]);
+  /* Kører en ændring af kataloget. Returnerer true, hvis den lykkedes.
+     401 betyder, at koden er blevet ændret; så går vi tilbage til landingssiden. */
+  async function ændr(handling) {
+    try {
+      await handling();
+      setFejl("");
+      return true;
+    } catch (e) {
+      if (e && e.status === 401) sendTilbage();
+      else setFejl("Ændringen kunne ikke gemmes. Prøv igen om lidt.");
+      return false;
+    }
   }
-  void gem;
+
+  const lægIListen = (post) =>
+    setOpslag((gamle) => {
+      const liste = gamle || [];
+      return liste.some((p) => p.id === post.id)
+        ? liste.map((p) => (p.id === post.id ? post : p))
+        : [post, ...liste];
+    });
+
+  async function ret(post) {
+    const ren = { ...post };
+    delete ren.begrundelse;
+    const ok = await ændr(() => gemOpslag(ren));
+    if (ok) lægIListen(ren);
+    return ok;
+  }
+
+  async function slet(id) {
+    const post = (opslag || []).find((p) => p.id === id);
+    if (!post) return false;
+    const slettet = { ...post, slettet: idag() };
+    const ok = await ændr(() => gemOpslag(slettet));
+    if (ok) lægIListen(slettet);
+    return ok;
+  }
+
+  async function gendan(id) {
+    const post = (opslag || []).find((p) => p.id === id);
+    if (!post) return false;
+    const gendannet = { ...post };
+    delete gendannet.slettet;
+    const ok = await ændr(() => gemOpslag(gendannet));
+    if (ok) lægIListen(gendannet);
+    return ok;
+  }
 
   return (
     <div className="vd">
       <style>{STIL}</style>
       {!inde ? (
-        <Landing navn={navn} fejl="" onGåInd={gåInd} />
+        <Landing navn={navn} fejl={landingFejl} onGåInd={gåInd} />
       ) : (
         <>
           <header className="vd-top">
@@ -74,11 +129,26 @@ export default function App() {
           <div className="vd-ind">
             {fejl && <div className="vd-fejl">{fejl}</div>}
             {opslag === null && !fejl && <p>Henter …</p>}
-            <ul>
-              {(opslag || []).filter((p) => !p.slettet).map((p) => (
-                <li key={p.id}>{p.titel}</li>
-              ))}
-            </ul>
+            {visning === "ny" ? (
+              <section className="vd-form">
+                <h2>Del noget</h2>
+                <p className="intro">Delingsformularen kommer i næste opgave.</p>
+                <button className="vd-annuller" onClick={() => setVisning("katalog")}>
+                  Tilbage
+                </button>
+              </section>
+            ) : (
+              opslag !== null && (
+                <Katalog
+                  opslag={opslag}
+                  navn={navn}
+                  onRet={ret}
+                  onSlet={slet}
+                  onGendan={gendan}
+                  onNy={() => setVisning("ny")}
+                />
+              )
+            )}
           </div>
         </>
       )}
