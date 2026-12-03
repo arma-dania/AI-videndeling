@@ -1,0 +1,79 @@
+// netlify/functions/hent-billede.mjs
+//
+// Henter et billede på serveren og returnerer det som base64.
+//
+// Kaldes som:  /.netlify/functions/hent-billede?url=<billedadresse>
+//          eller /.netlify/functions/hent-billede?side=<websiteadresse>
+// Svarer med:  { type, data }  eller  { fejl }
+
+import { adgangNægtet } from "../lib/adgang.mjs";
+import { erTilladt } from "../lib/sikker-url.mjs";
+import { skærmbilledeUrl } from "../lib/billede-url.mjs";
+
+const MAKS_BYTES = 4 * 1024 * 1024;
+const svarhoved = {
+  "Content-Type": "application/json; charset=utf-8",
+  "Cache-Control": "private, max-age=3600",
+};
+
+function svar(krop, status = 200) {
+  return new Response(JSON.stringify(krop), { status, headers: svarhoved });
+}
+
+export function lavHåndtering(fetchFn) {
+  return async (request) => {
+    const nægtet = adgangNægtet(request);
+    if (nægtet) return nægtet;
+
+    const params = new URL(request.url).searchParams;
+    const side = params.get("side");
+    const adresse = params.get("url");
+    if (!side && !adresse) return svar({ fejl: "Mangler url eller side" }, 400);
+
+    let mål;
+    try {
+      if (side) {
+        const sideMål = new URL(side);
+        if (!erTilladt(sideMål)) return svar({ fejl: "Adressen er ikke tilladt" }, 400);
+        mål = new URL(skærmbilledeUrl(sideMål.toString()));
+      } else {
+        mål = new URL(adresse);
+        if (!erTilladt(mål)) return svar({ fejl: "Adressen er ikke tilladt" }, 400);
+      }
+    } catch {
+      return svar({ fejl: "Ugyldig adresse" }, 400);
+    }
+
+    try {
+      const r = await fetchFn(mål.toString(), {
+        signal: AbortSignal.timeout(20000),
+        redirect: "follow",
+        headers: {
+          "User-Agent":
+            "Mozilla/5.0 (compatible; AI-videndeling/1.0; +https://netlify.app)",
+          Accept: "image/*",
+        },
+      });
+      if (!r.ok) return svar({ fejl: `Billedet svarede ${r.status}` });
+
+      const type = r.headers.get("content-type") || "";
+      if (!type.toLowerCase().startsWith("image/")) {
+        return svar({ fejl: "Indholdet er ikke et billede" });
+      }
+      const længde = Number(r.headers.get("content-length"));
+      if (længde > MAKS_BYTES) return svar({ fejl: "Billedet er for stort" });
+
+      const bytes = Buffer.from(await r.arrayBuffer());
+      if (bytes.length > MAKS_BYTES) return svar({ fejl: "Billedet er for stort" });
+
+      return svar({
+        type: type.split(";")[0].trim().toLowerCase(),
+        data: bytes.toString("base64"),
+      });
+    } catch {
+      return svar({ fejl: "Kunne ikke hente billedet" });
+    }
+  };
+}
+
+export default lavHåndtering(fetch);

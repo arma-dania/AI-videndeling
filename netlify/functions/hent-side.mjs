@@ -4,26 +4,12 @@
 // Browseren må ikke selv hente fremmede sider (CORS), men det må serveren.
 //
 // Kaldes som:  /.netlify/functions/hent-side?url=https://eksempel.dk/side
-// Svarer med:  { titel, beskrivelse, tekst }
+// Svarer med:  { titel, beskrivelse, tekst, billede }
 
 import { adgangNægtet } from "../lib/adgang.mjs";
+import { erTilladt } from "../lib/sikker-url.mjs";
 
 const MAKS_TEGN = 15000;
-
-/* Simpel værn mod at endepunktet bruges til at nå interne adresser */
-function erTilladt(u) {
-  if (u.protocol !== "http:" && u.protocol !== "https:") return false;
-  const v = u.hostname.toLowerCase();
-  if (v === "localhost" || v.endsWith(".local") || v.endsWith(".internal")) return false;
-  if (/^\d+\.\d+\.\d+\.\d+$/.test(v)) {
-    const [a, b] = v.split(".").map(Number);
-    if (a === 10 || a === 127 || a === 0) return false;
-    if (a === 172 && b >= 16 && b <= 31) return false;
-    if (a === 192 && b === 168) return false;
-    if (a === 169 && b === 254) return false;
-  }
-  return true;
-}
 
 function findMeta(html, navn) {
   const m =
@@ -141,12 +127,24 @@ export default async (request) => {
     const html = await side.text();
     const titelTag = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
 
+    let billede = "";
+    const og = findMeta(html, "og:image") || findMeta(html, "twitter:image");
+    if (og) {
+      try {
+        const abs = new URL(afkod(og), side.url || mål);
+        if (abs.protocol === "http:" || abs.protocol === "https:") billede = abs.toString();
+      } catch {
+        billede = "";
+      }
+    }
+
     return new Response(
       JSON.stringify({
         titel: findMeta(html, "og:title") || (titelTag ? afkod(titelTag[1].trim()) : ""),
         beskrivelse:
           findMeta(html, "og:description") || findMeta(html, "description"),
         tekst: tilTekst(html).slice(0, MAKS_TEGN),
+        billede,
       }),
       { status: 200, headers: svarhoved }
     );

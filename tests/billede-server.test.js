@@ -1,0 +1,98 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { erTilladt } from "../netlify/lib/sikker-url.mjs";
+import { skærmbilledeUrl, youtubeMiniature } from "../netlify/lib/billede-url.mjs";
+import { lavHåndtering } from "../netlify/functions/hent-billede.mjs";
+import hentSide from "../netlify/functions/hent-side.mjs";
+
+test("erTilladt afviser interne adresser og ukendte protokoller", () => {
+  for (const u of [
+    "http://127.0.0.1", "http://10.0.0.1", "http://localhost", "http://[::1]/",
+    "http://[fc00::1]/", "http://[fe80::1]/", "ftp://x.dk",
+  ]) assert.equal(erTilladt(new URL(u)), false, u);
+  assert.equal(erTilladt(new URL("https://eadania.dk")), true);
+});
+
+test("skærmbilledeUrl og youtubeMiniature", () => {
+  assert.equal(
+    skærmbilledeUrl("https://x.netlify.app/"),
+    "https://image.thum.io/get/width/1200/crop/750/noanimate/https://x.netlify.app/"
+  );
+  const yt = "https://i.ytimg.com/vi/abc123/hqdefault.jpg";
+  assert.equal(youtubeMiniature("https://youtu.be/abc123"), yt);
+  assert.equal(youtubeMiniature("https://www.youtube.com/watch?v=abc123"), yt);
+  assert.equal(youtubeMiniature("https://eadania.dk/x"), null);
+});
+
+const KODE = "hemmelig";
+async function kald(fetchFn, sti, medKode = true) {
+  const før = process.env.VIDENDELING_KODE;
+  process.env.VIDENDELING_KODE = KODE;
+  try {
+    const headers = medKode ? { "x-vidensdeling-kode": KODE } : {};
+    return await lavHåndtering(fetchFn)(new Request("https://example.com/f" + sti, { headers }));
+  } finally {
+    if (før === undefined) delete process.env.VIDENDELING_KODE;
+    else process.env.VIDENDELING_KODE = før;
+  }
+}
+const ingenFetch = () => assert.fail("fetch må ikke kaldes");
+
+test("hent-billede: uden kode → 401", async () => {
+  assert.equal((await kald(ingenFetch, "?url=https://a.dk/x.png", false)).status, 401);
+});
+
+test("hent-billede: intern adresse → 400", async () => {
+  assert.equal((await kald(ingenFetch, "?url=http://127.0.0.1/x.png")).status, 400);
+  assert.equal((await kald(ingenFetch, "")).status, 400);
+});
+
+test("hent-billede: html afvises", async () => {
+  const f = async () => new Response("<html>", { headers: { "content-type": "text/html" } });
+  const r = await kald(f, "?url=https://a.dk/x");
+  assert.equal(r.status, 200);
+  assert.ok((await r.json()).fejl);
+});
+
+test("hent-billede: for stort afvises", async () => {
+  const f = async () =>
+    new Response(new Uint8Array(4 * 1024 * 1024 + 1), { headers: { "content-type": "image/png" } });
+  assert.ok((await (await kald(f, "?url=https://a.dk/x.png")).json()).fejl);
+});
+
+test("hent-billede: billede returneres som base64", async () => {
+  const bytes = new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+  const f = async () => new Response(bytes, { headers: { "content-type": "image/png" } });
+  const r = await (await kald(f, "?url=https://a.dk/x.png")).json();
+  assert.deepEqual(r, { type: "image/png", data: Buffer.from(bytes).toString("base64") });
+});
+
+test("hent-billede: ?side= henter thum.io-adressen", async () => {
+  let kaldt;
+  const f = async (u) => {
+    kaldt = u;
+    return new Response(new Uint8Array([1]), { headers: { "content-type": "image/jpeg" } });
+  };
+  await kald(f, "?side=" + encodeURIComponent("https://x.netlify.app/"));
+  assert.equal(kaldt, "https://image.thum.io/get/width/1200/crop/750/noanimate/https://x.netlify.app/");
+});
+
+test("hent-side: returnerer absolut og:image", async () => {
+  const før = process.env.VIDENDELING_KODE;
+  process.env.VIDENDELING_KODE = KODE;
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = async () =>
+    new Response('<html><head><meta property="og:image" content="/img/a.png"><title>T</title></head></html>', {
+      headers: { "content-type": "text/html" },
+    });
+  try {
+    const r = await hentSide(
+      new Request("https://example.com/f?url=https://a.dk/side", { headers: { "x-vidensdeling-kode": KODE } })
+    );
+    assert.equal((await r.json()).billede, "https://a.dk/img/a.png");
+  } finally {
+    globalThis.fetch = origFetch;
+    if (før === undefined) delete process.env.VIDENDELING_KODE;
+    else process.env.VIDENDELING_KODE = før;
+  }
+});
