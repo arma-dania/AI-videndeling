@@ -132,6 +132,7 @@ export default function Opslag({
   const [kanFoldes, setKanFoldes] = useState(false);
   const [retfejl, setRetfejl] = useState("");
   const [arbejder, setArbejder] = useState(false);
+  const [sletfejl, setSletfejl] = useState("");
   const førsteFelt = useRef(null);
   const resumeRef = useRef(null);
   const kortRef = useRef(null);
@@ -182,8 +183,14 @@ export default function Opslag({
     setArbejder(false);
   }
 
+  async function sletKort() {
+    setSletfejl("");
+    if ((await onSlet(post.id)) === false) setSletfejl("Kunne ikke slette. Prøv igen.");
+  }
+
   async function gemÆndringer() {
     if (!udkast.titel.trim()) return setRetfejl("Titlen må ikke være tom.");
+    if (!udkast.navn.trim()) return setRetfejl("Skriv, hvem der deler opslaget.");
     const renset = rensLinks(udkast.links);
     if (renset.fejl) return setRetfejl(renset.fejl);
     setRetfejl("");
@@ -199,7 +206,8 @@ export default function Opslag({
     };
     if (post.art === "Video") ændret.kilde = { ...(post.kilde || {}), viser: viser.trim(), brug: brug.trim() };
     const ok = await onRet(ændret);
-    if (ok !== false) setUdkast(null);
+    if (ok === false) setRetfejl("Kunne ikke gemme. Prøv igen.");
+    else setUdkast(null);
   }
 
   if (udkast) {
@@ -345,10 +353,15 @@ export default function Opslag({
           </button>
         ))}
       </div>
+      {sletfejl && (
+        <div className="vd-fejl" role="alert" style={{ marginTop: 10, marginBottom: 0 }}>
+          {sletfejl}
+        </div>
+      )}
       <div className="vd-meta" style={{ marginTop: 8 }}>
         {bekræft ? (
           <>
-            <button className="vd-slet" onClick={() => onSlet(post.id)}>
+            <button className="vd-slet" onClick={sletKort}>
               Ja, slet
             </button>
             <button className="vd-slet" onClick={() => setBekræft(false)}>

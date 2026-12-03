@@ -250,4 +250,5 @@ textarea.vd-lang { min-height:150px; font-size:14px; }
 .vd-faner { flex-wrap:wrap; }
 .vd-chip { background:none; font:inherit; font-size:12.5px; }
 button.vd-chip:hover { border-color:var(--acc); color:var(--acc-dyb); }
+.vd-fejl-top { position:sticky; top:8px; z-index:5; margin-top:12px; border:1px solid var(--acc); }
 `;

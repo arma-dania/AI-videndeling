@@ -122,7 +122,9 @@ export default function Katalog({ opslag, onRet, onSlet, onGendan, onNy, nyId = 
   /* Gem, ret, slet og gendan returnerer true, hvis det lykkedes */
   async function slet(id) {
     const post = opslag.find((p) => p.id === id);
-    if (await onSlet(id)) setBesked({ tekst: `"${post ? post.titel : "Opslaget"}" er slettet.`, fortryd: id });
+    const ok = await onSlet(id);
+    if (ok) setBesked({ tekst: `"${post ? post.titel : "Opslaget"}" er slettet.`, fortryd: id });
+    return ok;
   }
   async function gendan(id) {
     const post = opslag.find((p) => p.id === id);
@@ -210,7 +212,7 @@ export default function Katalog({ opslag, onRet, onSlet, onGendan, onNy, nyId = 
             placeholder="Skriv det som en sætning — fx det du mangler til næste undervisningsgang"
             value={søgning}
             onChange={(e) => setSøgning(e.target.value)}
-            onKeyDown={(e) => e.key === "Enter" && søg()}
+            onKeyDown={(e) => e.key === "Enter" && !søger && søg()}
           />
           <button className="vd-knap" onClick={() => søg()} disabled={søger}>
             Søg

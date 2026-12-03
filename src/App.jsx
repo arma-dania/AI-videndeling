@@ -127,7 +127,7 @@ export default function App() {
             </div>
           </header>
           <div className="vd-ind">
-            {fejl && <div className="vd-fejl">{fejl}</div>}
+            {fejl && <div className="vd-fejl vd-fejl-top" role="alert">{fejl}</div>}
             {opslag === null && !fejl && <p>Henter …</p>}
             {visning === "ny" ? (
               <section className="vd-form">
