@@ -117,7 +117,7 @@ export default async (request) => {
       headers: {
         // Nogle sider afviser kald uden en almindelig browserprofil
         "User-Agent":
-          "Mozilla/5.0 (compatible; Vidensdeling/1.0; +https://netlify.app)",
+          "Mozilla/5.0 (compatible; AI-videndeling/1.0; +https://netlify.app)",
         Accept: "text/html,application/xhtml+xml",
         "Accept-Language": "da,en;q=0.8",
       },

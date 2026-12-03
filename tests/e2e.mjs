@@ -4,11 +4,12 @@ import { createRequire } from "node:module";
 import { spawn } from "node:child_process";
 import { createServer } from "node:net";
 import { mkdirSync } from "node:fs";
+import { tmpdir } from "node:os";
 
 // Playwright er installeret globalt (NODE_PATH), ikke i projektet
 const { chromium } = createRequire(import.meta.url)("playwright");
 
-const SKAERM = "/tmp/claude-0/-home-user-Pestle/0cb42d06-bc3d-58b5-95cc-e77a3ae26133/scratchpad";
+const SKAERM = process.env.SKAERMBILLEDER || tmpdir();
 mkdirSync(SKAERM, { recursive: true });
 const KODE = "test-kode";
 
@@ -22,7 +23,7 @@ const frieport = () =>
 
 const port = await frieport();
 const base = `http://localhost:${port}`;
-const server = spawn("npx", ["vite", "preview", "--port", String(port), "--strictPort"], { stdio: "ignore" });
+const server = spawn("node_modules/.bin/vite", ["preview", "--port", String(port), "--strictPort"], { stdio: "ignore" });
 const stop = () => server.kill();
 process.on("exit", stop);
 
@@ -61,6 +62,7 @@ async function opsæt(page) {
       return json(route, 200, { ok: true });
     }
     if (navn === "ai") {
+      aiKald++;
       const prompt = req.postDataJSON().messages[0].content;
       const svar = prompt.includes("formaal")
         ? { titel: "Quizzer med Claude", beskrivelse: "Et website, der laver quizzer.", formaal: "Til forberedelsen", vaerktoejer: ["claude "], fag: ["Dansk"] }
@@ -76,6 +78,7 @@ async function opsæt(page) {
   });
 }
 
+let aiKald = 0;
 const resultat = [];
 async function scenarie(navn, fn) {
   try {
@@ -139,12 +142,14 @@ try {
 
   await scenarie("(c) website uden læsbar tekst beder om en beskrivelse og gemmer", async () => {
     await page.getByRole("button", { name: "+ Del" }).first().click();
+    const aiFør = aiKald;
     await page.getByRole("button", { name: "Del et website" }).click();
     await page.getByLabel("Link 1", { exact: true }).fill("https://react-side.netlify.app");
     await page.getByRole("button", { name: "Lad AI'en læse websitet" }).click();
     await synlig(page.getByText("Hvad gør sitet? (et par sætninger)"));
     await synlig(page.getByText("AI'en kunne ikke læse sitet – skriv et par sætninger om det"));
     if (lager.size !== 1) throw new Error("noget blev gemt for tidligt");
+    if (aiKald !== aiFør) throw new Error("AI'en blev kaldt uden kilde");
     await page.getByText("Hvad gør sitet? (et par sætninger)").locator("..").locator("textarea").fill("Siden laver quizzer til dansktimerne.");
     await page.getByRole("button", { name: "Lad AI'en læse websitet" }).click();
     await synlig(page.getByRole("button", { name: "Gem" }));
