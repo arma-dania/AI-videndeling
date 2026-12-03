@@ -104,18 +104,43 @@ export function LinkFelter({ links, onChange, overskrift = "Links — fx til sli
   );
 }
 
-/* Opslagets gemte billede: undefined mens det hentes, null hvis der intet er */
-function useGemtBillede(post) {
+/* Opslagets gemte billede: undefined mens det hentes (eller endnu ikke skal hentes),
+   null hvis der intet er. Hentes først, når hent er sand. */
+function useGemtBillede(post, hent) {
   const [billede, setBillede] = useState(post.billede ? undefined : null);
   useEffect(() => {
     if (!post.billede) return setBillede(null);
+    if (!hent) return;
     let levende = true;
     hentBillede(post.id).then((b) => levende && setBillede(b));
     return () => {
       levende = false;
     };
-  }, [post]);
+  }, [post, hent]);
   return billede;
+}
+
+/* Bliver sand, første gang elementet er tæt på at blive vist (300 px før), og forbliver sand */
+function useNærSkærmen(ref, aktiv) {
+  const [nær, setNær] = useState(false);
+  useEffect(() => {
+    if (nær || !aktiv) return;
+    if (typeof IntersectionObserver === "undefined") return setNær(true);
+    const el = ref.current;
+    if (!el) return;
+    const iagttager = new IntersectionObserver(
+      (poster) => {
+        if (poster.some((p) => p.isIntersecting)) {
+          iagttager.disconnect();
+          setNær(true);
+        }
+      },
+      { rootMargin: "300px" }
+    );
+    iagttager.observe(el);
+    return () => iagttager.disconnect();
+  }, [nær, aktiv, ref]);
+  return nær;
 }
 
 /* Billedet øverst på kortet; uden billede en standardgrafik. Hele billedet er et link. */
@@ -171,7 +196,9 @@ export default function Opslag({
   const førsteFelt = useRef(null);
   const resumeRef = useRef(null);
   const kortRef = useRef(null);
-  const gemtBillede = useGemtBillede(post);
+  const nærSkærmen = useNærSkærmen(kortRef, udkast === null);
+  // Under Redigér hentes billedet straks, også selv om kortet ikke har været vist
+  const gemtBillede = useGemtBillede(post, nærSkærmen || udkast !== null);
 
   /* Et opslag, man lige har delt, rulles frem, så man kan se det */
   useEffect(() => {
@@ -314,6 +341,7 @@ export default function Opslag({
           <LinkFelter links={udkast.links} onChange={(links) => setUdkast({ ...udkast, links })} />
           <BilledeFelt
             billede={udkast.billede !== undefined ? udkast.billede : gemtBillede}
+            henter={udkast.billede === undefined && gemtBillede === undefined}
             egenTekst="Skift billede"
             onNy={(b) => setUdkast((u) => ({ ...u, billede: b }))}
             onFjern={() => setUdkast((u) => ({ ...u, billede: null }))}

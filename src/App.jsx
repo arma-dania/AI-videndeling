@@ -94,13 +94,15 @@ export default function App() {
   /* Gemmer billedet først og derefter opslaget. nytBillede: en data-URL gemmer,
      null fjerner, undefined lader billedet være. Kan billedet ikke gemmes, gemmes
      opslaget alligevel (uden det nye billede), og der vises en lille besked. */
-  async function gemMedBillede(post, nytBillede) {
+  async function gemMedBillede(post, nytBillede, nyt = false) {
     setBilledeBesked("");
     let ændret = post;
     let fjernEfter = false;
+    let billedeGemt = false;
     if (typeof nytBillede === "string") {
       try {
         await gemBillede(post.id, nytBillede);
+        billedeGemt = true;
         ændret = { ...post, billede: true };
       } catch (e) {
         if (e && e.status === 401) {
@@ -115,7 +117,11 @@ export default function App() {
       fjernEfter = true;
     }
     const ok = await ændr(() => gemOpslag(ændret));
-    if (!ok) return false;
+    if (!ok) {
+      // Et nyt opslag, der ikke blev gemt, må ikke efterlade sit billede i lageret
+      if (nyt && billedeGemt) fjernBillede(post.id).catch(() => {});
+      return false;
+    }
     lægIListen(ændret);
     if (fjernEfter) fjernBillede(post.id).catch(() => {});
     return ok;
@@ -128,7 +134,7 @@ export default function App() {
   }
 
   async function gem(post, billede) {
-    const ok = await gemMedBillede(post, billede || undefined);
+    const ok = await gemMedBillede(post, billede || undefined, true);
     if (ok) {
       setNavn(post.navn);
       setNyId(post.id);

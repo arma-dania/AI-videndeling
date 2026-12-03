@@ -6,7 +6,7 @@ import { gemNavn } from "./lager.js";
 import { LinkFelter, VoksendeTekst, FORMAALFARVE } from "./Opslag.jsx";
 import MaerkeFelt from "./MaerkeFelt.jsx";
 import BilledeFelt from "./BilledeFelt.jsx";
-import { hentAutoBillede, skalér } from "./billeder.js";
+import { hentAutoBillede, skalér, billedeFraIndsæt } from "./billeder.js";
 
 function Status({ tekst }) {
   return (
@@ -32,6 +32,8 @@ function Trin({ nr, titel, children }) {
   );
 }
 
+const MAKS_VENT_PÅ_BILLEDE = 8000; // Gem venter højst så længe på det automatiske billede
+
 const IKKE_LÆST =
   "AI'en kunne ikke læse sitet – skriv et par sætninger om det, så bygger den beskrivelsen på dem.";
 
@@ -55,10 +57,18 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
   const [arbejder, setArbejder] = useState("");
   const [gemmer, setGemmer] = useState(false);
 
-  const [billede, setBillede] = useState(null); // data-URL
+  const [billede, sætBilledeTilstand] = useState(null); // data-URL
   const [henterBillede, setHenterBillede] = useState(false);
+  const [venterBillede, setVenterBillede] = useState(false); // Gem venter på det automatiske billede
+  const billedeNu = useRef(null); // samme som billede, men kan læses efter en await i gem()
   const billedeValgt = useRef(false); // brugeren har selv lagt et billede ind eller fjernet det
   const hentNr = useRef(0); // et svar for et ældre link ignoreres
+  const startNu = useRef(null); // starter den ventende hentning straks (under debounce)
+  const autoHentning = useRef(null); // { nr, løfte } for den hentning, der kører
+  const setBillede = (b) => {
+    billedeNu.current = b;
+    sætBilledeTilstand(b);
+  };
 
   const forslagVaerktoejer = [...new Set([...STARTVAERKTOEJER, ...alleMærker(opslag, "vaerktoejer")])];
   const forslagFag = alleMærker(opslag, "fag");
@@ -73,15 +83,26 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
     const url = normaliserUrl(førsteUrl);
     if (!erWebadresse(url) || !new URL(url).hostname.includes(".")) return;
     const nr = ++hentNr.current;
-    const t = setTimeout(async () => {
-      setHenterBillede(true);
-      const b = await hentAutoBillede(url, art);
+    let t;
+    const start = () => {
+      clearTimeout(t);
+      if (startNu.current === start) startNu.current = null;
       if (hentNr.current !== nr) return;
-      setBillede(b);
-      setHenterBillede(false);
-    }, 600);
+      setHenterBillede(true);
+      const løfte = hentAutoBillede(url, art)
+        .catch(() => null)
+        .then((b) => {
+          if (hentNr.current !== nr) return; // et nyere link eller et eget billede vinder
+          setBillede(b);
+          setHenterBillede(false);
+        });
+      autoHentning.current = { nr, løfte };
+    };
+    t = setTimeout(start, 600);
+    startNu.current = start;
     return () => {
       clearTimeout(t);
+      if (startNu.current === start) startNu.current = null;
       hentNr.current++;
       setHenterBillede(false);
     };
@@ -90,16 +111,37 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
   function eksterntBillede(dataUrl) {
     billedeValgt.current = true; // et eget billede stopper den automatiske hentning
     hentNr.current++;
+    startNu.current = null;
     setHenterBillede(false);
     setBillede(dataUrl);
+  }
+
+  /* Ventes der stadig på det automatiske billede (debounce eller hentning), startes
+     det nu, og Gem venter højst MAKS_VENT_PÅ_BILLEDE. Giver det billede, der skal
+     gemmes; et billede må aldrig forhindre, at opslaget bliver gemt. */
+  async function billedeTilGem() {
+    if (startNu.current) startNu.current();
+    const kører = autoHentning.current;
+    if (!kører || kører.nr !== hentNr.current) return billedeNu.current;
+    setVenterBillede(true);
+    let ur;
+    try {
+      const nåede = await Promise.race([
+        kører.løfte.then(() => true, () => false),
+        new Promise((ok) => (ur = setTimeout(() => ok(false), MAKS_VENT_PÅ_BILLEDE))),
+      ]);
+      if (billedeValgt.current) return billedeNu.current; // et eget billede vinder altid
+      return nåede ? billedeNu.current : null;
+    } finally {
+      clearTimeout(ur);
+      setVenterBillede(false);
+    }
   }
 
   /* Ctrl+V med et billede på udklipsholderen */
   useEffect(() => {
     async function indsæt(e) {
-      const fil = [...((e.clipboardData && e.clipboardData.items) || [])]
-        .find((i) => i.kind === "file" && i.type.startsWith("image/"));
-      const blob = fil && fil.getAsFile();
+      const blob = billedeFraIndsæt(e); // tekst fra fx Excel ind i et tekstfelt får lov at gå igennem
       if (!blob) return;
       e.preventDefault();
       try {
@@ -250,6 +292,7 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
     setGemmer(true);
     let ok = false;
     try {
+      const gemBillede = await billedeTilGem();
       ok = await onGem(
         nytOpslag({
           art,
@@ -264,7 +307,7 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
           links: renset.links,
           kilde,
         }),
-        billede
+        gemBillede
       );
     } finally {
       setGemmer(false);
@@ -412,7 +455,7 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
           </label>
           <div className="vd-handling" style={{ marginTop: 0 }}>
             <button className="vd-knap" type="button" onClick={gem} disabled={gemmer}>
-              {gemmer ? "Gemmer …" : "Gem"}
+              {venterBillede ? "Venter på billedet …" : gemmer ? "Gemmer …" : "Gem"}
             </button>
             <button className="vd-annuller" type="button" onClick={onAnnuller} disabled={gemmer}>
               Annuller

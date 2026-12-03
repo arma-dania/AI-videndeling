@@ -11,13 +11,13 @@ import { erTilladt, sikkerFetch } from "../lib/sikker-url.mjs";
 import { skærmbilledeUrl } from "../lib/billede-url.mjs";
 
 const MAKS_BYTES = 4 * 1024 * 1024;
-const svarhoved = {
-  "Content-Type": "application/json; charset=utf-8",
-  "Cache-Control": "private, max-age=3600",
-};
-
+/* Kun et hentet billede må caches; en fejl kan være forbigående og må ikke huskes */
 function svar(krop, status = 200) {
-  return new Response(JSON.stringify(krop), { status, headers: svarhoved });
+  const headers = {
+    "Content-Type": "application/json; charset=utf-8",
+    "Cache-Control": krop && krop.fejl ? "no-store" : "private, max-age=3600",
+  };
+  return new Response(JSON.stringify(krop), { status, headers });
 }
 
 export function lavHåndtering(fetchFn) {

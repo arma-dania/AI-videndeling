@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { erTilladt } from "../netlify/lib/sikker-url.mjs";
+import { erTilladt, sikkerFetch } from "../netlify/lib/sikker-url.mjs";
 import { skærmbilledeUrl, youtubeMiniature } from "../netlify/lib/billede-url.mjs";
 import { lavHåndtering } from "../netlify/functions/hent-billede.mjs";
 import hentSide from "../netlify/functions/hent-side.mjs";
@@ -171,4 +171,38 @@ test("hent-side: omdirigering til intern adresse hentes ikke", async () => {
     if (før === undefined) delete process.env.VIDENDELING_KODE;
     else process.env.VIDENDELING_KODE = før;
   }
+});
+
+test("hent-billede: fejlsvar må ikke caches, billeder må", async () => {
+  const html = async () => new Response("<html>", { headers: { "content-type": "text/html" } });
+  assert.equal((await kald(html, "?url=https://a.dk/x")).headers.get("cache-control"), "no-store");
+  assert.equal((await kald(ingenFetch, "?url=http://127.0.0.1/x.png")).headers.get("cache-control"), "no-store");
+  const png = async () => new Response(new Uint8Array([1]), { headers: { "content-type": "image/png" } });
+  assert.equal((await kald(png, "?url=https://a.dk/x.png")).headers.get("cache-control"), "private, max-age=3600");
+});
+
+test("sikkerFetch lukker omdirigeringens krop, før næste led hentes", async () => {
+  let lukket = 0;
+  const krop = () =>
+    new ReadableStream({
+      pull(c) {
+        c.enqueue(new Uint8Array(10));
+      },
+      cancel() {
+        lukket++;
+      },
+    });
+  const kald1 = [];
+  const f = async (u) => {
+    kald1.push(u);
+    if (kald1.length === 1) {
+      assert.equal(lukket, 0);
+      return new Response(krop(), { status: 302, headers: { location: "/ny.png" } });
+    }
+    assert.equal(lukket, 1, "kroppen skulle være lukket før andet led");
+    return new Response(new Uint8Array([7]), { headers: { "content-type": "image/png" } });
+  };
+  const r = await sikkerFetch("https://a.dk/x.png", {}, f);
+  assert.equal(r.status, 200);
+  assert.equal(lukket, 1);
 });

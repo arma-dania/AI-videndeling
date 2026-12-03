@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { youtubeId, hentAutoBillede, skærmbilledeUrl } from "../src/billeder.js";
+import { youtubeId, hentAutoBillede, skærmbilledeUrl, skaleretMål, billedeFraIndsæt } from "../src/billeder.js";
 import { hentSideTekst, hentSideInfo } from "../src/data.js";
 
 test("youtubeId finder id i de almindelige adresser", () => {
@@ -98,4 +98,33 @@ test("hentSideTekst giver null under 200 tegn, hentSideInfo giver altid billede"
   } finally {
     globalThis.fetch = gammel;
   }
+});
+
+test("skaleretMål: højst 1000 px bred og 3000 px høj, aldrig forstørret", () => {
+  assert.deepEqual(skaleretMål(2000, 1000), { bredde: 1000, højde: 500 });
+  assert.deepEqual(skaleretMål(1000, 9000), { bredde: 333, højde: 3000 });
+  assert.deepEqual(skaleretMål(500, 6000), { bredde: 250, højde: 3000 });
+  assert.deepEqual(skaleretMål(400, 300), { bredde: 400, højde: 300 });
+});
+
+function indsætEvent({ typer = [], billede = true, mål = null }) {
+  const fil = { kind: "file", type: "image/png", getAsFile: () => "BLOB" };
+  return {
+    target: mål,
+    clipboardData: { types: typer, items: billede ? [{ kind: "string", type: "text/plain" }, fil] : [] },
+  };
+}
+const felt = (tagName, isContentEditable = false) => ({ nodeType: 1, tagName, isContentEditable });
+
+test("billedeFraIndsæt: tekst og billede ind i et tekstfelt går igennem som tekst", () => {
+  for (const mål of [felt("TEXTAREA"), felt("INPUT"), felt("DIV", true)]) {
+    assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/plain", "Files"], mål })), null);
+    assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/html", "Files"], mål })), null);
+  }
+});
+
+test("billedeFraIndsæt: rent billede overalt, og alt uden for tekstfelter, giver billedet", () => {
+  assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["Files"], mål: felt("TEXTAREA") })), "BLOB");
+  assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/plain", "Files"], mål: felt("BODY") })), "BLOB");
+  assert.equal(billedeFraIndsæt(indsætEvent({ typer: ["text/plain"], billede: false, mål: felt("BODY") })), null);
 });

@@ -7,6 +7,7 @@ import { hentSideInfo } from "./data.js";
 
 const BILLEDPRAEFIKS = "aividendeling:billede:";
 const MAKS_BREDDE = 1000;
+const MAKS_HØJDE = 3000;
 const KVALITET = 0.8;
 
 /* YouTube-id fra watch-, shorts-, live-, embed- og youtu.be-links */
@@ -42,15 +43,24 @@ function indlæsBillede(src) {
   });
 }
 
-/* Blob eller data-URL ind, JPEG-data-URL ud, højst 1000 px bred */
+/* Målene efter skalering: højst 1000 px bred og 3000 px høj, aldrig forstørret */
+export function skaleretMål(bredde, højde) {
+  const faktor = Math.min(1, MAKS_BREDDE / bredde, MAKS_HØJDE / højde);
+  return {
+    bredde: Math.max(1, Math.round(bredde * faktor)),
+    højde: Math.max(1, Math.round(højde * faktor)),
+  };
+}
+
+/* Blob eller data-URL ind, JPEG-data-URL ud, højst 1000 px bred og 3000 px høj */
 export async function skalér(kilde) {
   const src = typeof kilde === "string" ? kilde : URL.createObjectURL(kilde);
   try {
     const img = await indlæsBillede(src);
-    const faktor = Math.min(1, MAKS_BREDDE / img.naturalWidth);
+    const mål = skaleretMål(img.naturalWidth, img.naturalHeight);
     const lærred = document.createElement("canvas");
-    lærred.width = Math.max(1, Math.round(img.naturalWidth * faktor));
-    lærred.height = Math.max(1, Math.round(img.naturalHeight * faktor));
+    lærred.width = mål.bredde;
+    lærred.height = mål.højde;
     const c = lærred.getContext("2d");
     c.fillStyle = "#fff"; // gennemsigtige PNG'er må ikke blive sorte som JPEG
     c.fillRect(0, 0, lærred.width, lærred.height);
@@ -59,6 +69,28 @@ export async function skalér(kilde) {
   } finally {
     if (typeof kilde !== "string") URL.revokeObjectURL(src);
   }
+}
+
+/* ------------------------------------------------------------------ */
+/*  Ctrl+V                                                             */
+/* ------------------------------------------------------------------ */
+
+function erRedigerbar(el) {
+  if (!el || el.nodeType !== 1) return false;
+  return el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "INPUT";
+}
+
+/* Billedfilen i et paste-event, eller null hvis eventet skal have lov at gå videre.
+   Excel, Word og OneNote lægger både tekst og et billede på udklipsholderen; sættes
+   det ind i et tekstfelt, er det teksten, brugeren vil have. */
+export function billedeFraIndsæt(e) {
+  const data = e && e.clipboardData;
+  if (!data) return null;
+  const typer = [...(data.types || [])];
+  const harTekst = typer.includes("text/plain") || typer.includes("text/html");
+  if (harTekst && erRedigerbar(e.target)) return null;
+  const fil = [...(data.items || [])].find((i) => i.kind === "file" && i.type.startsWith("image/"));
+  return (fil && fil.getAsFile()) || null;
 }
 
 /* ------------------------------------------------------------------ */

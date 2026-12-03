@@ -263,9 +263,16 @@ try {
 
   await scenarie("(g) svarer hent-billede med fejl, kan opslaget stadig gemmes og viser standardgrafikken", async () => {
     billedeSvar = { fejl: "Kunne ikke hente billedet" };
+    // Vent på, at hent-billede faktisk er kaldt og har svaret med fejl, før standardgrafikken tjekkes
+    const billedkald = page.waitForResponse(
+      (r) => r.url().includes("/hent-billede?") && r.url().includes(encodeURIComponent("https://uden-billede.netlify.app")),
+      { timeout: 10000 }
+    );
     await delWebsite("https://uden-billede.netlify.app");
+    const svar = await billedkald;
+    if (!(await svar.json()).fejl) throw new Error("hent-billede svarede ikke med fejl");
+    await page.getByText("Henter billede …").waitFor({ state: "detached", timeout: 5000 });
     if ((await page.locator("img.vd-forhaand").count()) !== 0) throw new Error("der vistes et billede uden kilde");
-    if ((await page.getByText("Henter billede …").count()) !== 0) throw new Error("Henter billede … blev stående");
     const post = await gemOgFind();
     if (post.billede) throw new Error("opslaget burde ikke have billede");
     if (billedeIdLager(post.id)) throw new Error("der blev gemt et billede");
@@ -309,6 +316,48 @@ try {
     await synlig(page.locator("li.vd-post").first().locator(".vd-standardbillede"));
     if (billedeIdLager(post.id)) throw new Error("billedet blev ikke slettet fra lageret");
     if (opslagILager().find((p) => p.id === post.id).billede) throw new Error("billede: true blev ikke fjernet");
+  });
+
+  await scenarie("(h2) Ctrl+V med tekst og billede i et tekstfelt indsætter teksten, ikke billedet", async () => {
+    billedeSvar = { type: "image/png", data: RØDT_PNG };
+    await delWebsite("https://indsaet.netlify.app", true);
+    const forhaand = page.locator("img.vd-forhaand");
+    const førSrc = await forhaand.getAttribute("src");
+    const felt = page.getByLabel("Beskrivelse");
+    await felt.fill("Start ");
+    const indsæt = (mål, medTekst) =>
+      page.evaluate(
+        async ({ mål, medTekst, png }) => {
+          const el = mål === "felt" ? document.activeElement : document.body;
+          const bytes = Uint8Array.from(atob(png), (c) => c.charCodeAt(0));
+          const dt = new DataTransfer();
+          if (medTekst) dt.setData("text/plain", "fra Excel");
+          dt.items.add(new File([bytes], "celle.png", { type: "image/png" }));
+          const e = new ClipboardEvent("paste", { clipboardData: dt, bubbles: true, cancelable: true });
+          const ikkeStoppet = el.dispatchEvent(e);
+          // Browseren indsætter ikke selv tekst ved et syntetisk event; gør det, hvis ingen stoppede det
+          if (ikkeStoppet && medTekst && mål === "felt") {
+            el.setRangeText("fra Excel", el.selectionStart, el.selectionEnd, "end");
+            el.dispatchEvent(new Event("input", { bubbles: true }));
+          }
+          return ikkeStoppet;
+        },
+        { mål, medTekst, png: BLÅT_PNG }
+      );
+    await felt.focus();
+    if (!(await indsæt("felt", true))) throw new Error("tekst og billede i tekstfeltet blev stoppet (preventDefault)");
+    await page.waitForTimeout(500);
+    if ((await felt.inputValue()) !== "Start fra Excel") throw new Error("teksten fra udklipsholderen kom ikke med");
+    if ((await forhaand.getAttribute("src")) !== førSrc) throw new Error("billedet blev erstattet ved indsætning af tekst");
+    // Kontrol: et rent billede uden for tekstfelter erstatter stadig billedet
+    if (await indsæt("side", false)) throw new Error("et rent billede blev ikke fanget");
+    await page.waitForFunction((før) => {
+      const i = document.querySelector("img.vd-forhaand");
+      return i && i.src !== før;
+    }, førSrc);
+    if (!((await pixel(forhaand))[2] > 200)) throw new Error("det indsatte billede (blåt) blev ikke brugt");
+    await page.getByRole("button", { name: "Annuller" }).click();
+    await page.locator("li.vd-post").first().waitFor();
   });
 
   await scenarie("(i) kataloget henter kun opslag i det samlede kald (præfikset aividendeling:opslag:)", async () => {

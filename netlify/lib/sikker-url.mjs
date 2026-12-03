@@ -30,6 +30,10 @@ export async function sikkerFetch(url, options = {}, fetchFn = fetch) {
     if (r.status < 300 || r.status >= 400) return r;
     const sted = r.headers.get("location");
     if (!sted) return r;
+    // Omdirigeringens krop bruges ikke; luk den, før næste led hentes
+    try {
+      await r.body?.cancel();
+    } catch {}
     if (led >= MAKS_OMDIRIGERINGER) throw new Error("For mange omdirigeringer");
     aktuel = new URL(sted, aktuel);
   }
