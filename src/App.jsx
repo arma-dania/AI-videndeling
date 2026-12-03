@@ -2,6 +2,7 @@ import React, { useState, useEffect, useCallback } from "react";
 import { gemKode, hentKode, hentNavn, gemNavn, glemAlt } from "./lager.js";
 import { hentOpslag, gemOpslag } from "./data.js";
 import { idag } from "./model.js";
+import { gemBillede, fjernBillede } from "./billeder.js";
 import { STIL } from "./stil.js";
 import Katalog from "./Katalog.jsx";
 import Landing from "./Landing.jsx";
@@ -15,6 +16,7 @@ export default function App() {
   const [landingFejl, setLandingFejl] = useState("");
   const [visning, setVisning] = useState("katalog"); // "katalog" | "ny"
   const [nyId, setNyId] = useState("");
+  const [billedeBesked, setBilledeBesked] = useState("");
 
   function sendTilbage() {
     setLandingFejl("Koden er blevet ændret. Skriv den nye kode.");
@@ -89,18 +91,45 @@ export default function App() {
         : [post, ...liste];
     });
 
-  async function ret(post) {
-    const ren = { ...post };
-    delete ren.begrundelse;
-    const ok = await ændr(() => gemOpslag(ren));
-    if (ok) lægIListen(ren);
+  /* Gemmer billedet først og derefter opslaget. nytBillede: en data-URL gemmer,
+     null fjerner, undefined lader billedet være. Kan billedet ikke gemmes, gemmes
+     opslaget alligevel (uden det nye billede), og der vises en lille besked. */
+  async function gemMedBillede(post, nytBillede) {
+    setBilledeBesked("");
+    let ændret = post;
+    let fjernEfter = false;
+    if (typeof nytBillede === "string") {
+      try {
+        await gemBillede(post.id, nytBillede);
+        ændret = { ...post, billede: true };
+      } catch (e) {
+        if (e && e.status === 401) {
+          sendTilbage();
+          return false;
+        }
+        setBilledeBesked("Opslaget er gemt, men billedet kunne ikke gemmes. Redigér opslaget for at prøve igen.");
+      }
+    } else if (nytBillede === null) {
+      ændret = { ...post };
+      delete ændret.billede;
+      fjernEfter = true;
+    }
+    const ok = await ændr(() => gemOpslag(ændret));
+    if (!ok) return false;
+    lægIListen(ændret);
+    if (fjernEfter) fjernBillede(post.id).catch(() => {});
     return ok;
   }
 
-  async function gem(post) {
-    const ok = await ændr(() => gemOpslag(post));
+  async function ret(post, nytBillede) {
+    const ren = { ...post };
+    delete ren.begrundelse;
+    return gemMedBillede(ren, nytBillede);
+  }
+
+  async function gem(post, billede) {
+    const ok = await gemMedBillede(post, billede || undefined);
     if (ok) {
-      lægIListen(post);
       setNavn(post.navn);
       setNyId(post.id);
       setVisning("katalog");
@@ -145,6 +174,14 @@ export default function App() {
           </header>
           <div className="vd-ind">
             {fejl && <div className="vd-fejl vd-fejl-top" role="alert">{fejl}</div>}
+            {billedeBesked && visning === "katalog" && (
+              <div className="vd-fejl vd-fejl-top" role="status">
+                {billedeBesked}{" "}
+                <button type="button" className="vd-slet" onClick={() => setBilledeBesked("")}>
+                  Luk
+                </button>
+              </div>
+            )}
             {opslag === null && !fejl && <p>Henter …</p>}
             {visning === "ny" ? (
               <Formular

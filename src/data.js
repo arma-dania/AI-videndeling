@@ -41,8 +41,9 @@ export async function hentYouTubeInfo(url) {
 }
 
 /* Henter en offentlig side via Netlify-funktionen. Findes funktionen ikke
-   — fx når appen køres som artifact — returneres null, og alt virker som før. */
-export async function hentSideTekst(url) {
+   — fx når appen køres som artifact — returneres null, og alt virker som før.
+   Svarer med {titel, tekst, billede}; billede er sidens og:image eller "". */
+export async function hentSideInfo(url) {
   try {
     const svar = await fetch(
       `/.netlify/functions/hent-side?url=${encodeURIComponent(url)}`,
@@ -50,10 +51,17 @@ export async function hentSideTekst(url) {
     );
     if (!svar.ok) return null;
     const d = await svar.json();
-    return d && d.tekst && d.tekst.length > 200 ? d : null;
+    if (!d) return null;
+    return { titel: d.titel || "", tekst: d.tekst || "", billede: d.billede || "" };
   } catch {
     return null;
   }
+}
+
+/* Som hentSideInfo, men null når siden ikke har tekst nok til, at AI'en kan læse den */
+export async function hentSideTekst(url) {
+  const d = await hentSideInfo(url);
+  return d && d.tekst.length > 200 ? d : null;
 }
 
 export async function spørgClaude(prompt) {

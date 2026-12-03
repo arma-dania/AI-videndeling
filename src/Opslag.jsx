@@ -12,6 +12,8 @@ import {
 import { videoPrompt } from "./prompts.js";
 import { spørgClaude, medDetalje } from "./data.js";
 import MaerkeFelt from "./MaerkeFelt.jsx";
+import BilledeFelt from "./BilledeFelt.jsx";
+import { hentBillede } from "./billeder.js";
 
 export const FORMAALFARVE = {
   "Til undervisningen": "#A8621B",
@@ -102,6 +104,38 @@ export function LinkFelter({ links, onChange, overskrift = "Links — fx til sli
   );
 }
 
+/* Opslagets gemte billede: undefined mens det hentes, null hvis der intet er */
+function useGemtBillede(post) {
+  const [billede, setBillede] = useState(post.billede ? undefined : null);
+  useEffect(() => {
+    if (!post.billede) return setBillede(null);
+    let levende = true;
+    hentBillede(post.id).then((b) => levende && setBillede(b));
+    return () => {
+      levende = false;
+    };
+  }, [post]);
+  return billede;
+}
+
+/* Billedet øverst på kortet; uden billede en standardgrafik. Hele billedet er et link. */
+function Kortbillede({ post, billede }) {
+  const link = erWebadresse(post.url) ? post.url : undefined;
+  const ikon = post.art === "Video" ? "▶" : "⧉";
+  return (
+    <a className="vd-billede" href={link} target="_blank" rel="noopener noreferrer" tabIndex={-1} aria-hidden="true">
+      {billede ? (
+        <img src={billede} alt={post.titel} loading="lazy" />
+      ) : billede === undefined ? null : (
+        <span className="vd-standardbillede">
+          <span className="vd-standardikon">{ikon}</span>
+          <span className="vd-standardtekst">{post.art}</span>
+        </span>
+      )}
+    </a>
+  );
+}
+
 const startUdkast = (post) => ({
   titel: post.titel || "",
   beskrivelse: post.beskrivelse || "",
@@ -137,6 +171,7 @@ export default function Opslag({
   const førsteFelt = useRef(null);
   const resumeRef = useRef(null);
   const kortRef = useRef(null);
+  const gemtBillede = useGemtBillede(post);
 
   /* Et opslag, man lige har delt, rulles frem, så man kan se det */
   useEffect(() => {
@@ -195,7 +230,7 @@ export default function Opslag({
     const renset = rensLinks(udkast.links);
     if (renset.fejl) return setRetfejl(renset.fejl);
     setRetfejl("");
-    const { viser, brug, ...felter } = udkast;
+    const { viser, brug, billede: nytBillede, ...felter } = udkast;
     const ændret = {
       ...post,
       ...felter,
@@ -206,7 +241,7 @@ export default function Opslag({
       url: renset.links[0].url,
     };
     if (post.art === "Video") ændret.kilde = { ...(post.kilde || {}), viser: viser.trim(), brug: brug.trim() };
-    const ok = await onRet(ændret);
+    const ok = await onRet(ændret, nytBillede);
     if (ok === false) setRetfejl("Kunne ikke gemme. Prøv igen.");
     else setUdkast(null);
   }
@@ -277,6 +312,13 @@ export default function Opslag({
             </label>
           </div>
           <LinkFelter links={udkast.links} onChange={(links) => setUdkast({ ...udkast, links })} />
+          <BilledeFelt
+            billede={udkast.billede !== undefined ? udkast.billede : gemtBillede}
+            egenTekst="Skift billede"
+            onNy={(b) => setUdkast((u) => ({ ...u, billede: b }))}
+            onFjern={() => setUdkast((u) => ({ ...u, billede: null }))}
+            hjælp="Ændringen gemmes først, når du trykker Gem ændringer."
+          />
           {retfejl && (
             <div className="vd-fejl" role="alert">
               {retfejl}
@@ -306,6 +348,7 @@ export default function Opslag({
 
   return (
     <li ref={kortRef} className={`vd-post${ny ? " vd-ny" : ""}`}>
+      <Kortbillede post={post} billede={gemtBillede} />
       <div className="vd-hoved">
         <span className="d">{visDato(post.dato)}</span>
         <span aria-hidden="true">·</span>

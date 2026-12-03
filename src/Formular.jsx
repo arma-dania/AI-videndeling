@@ -1,10 +1,12 @@
-import React, { useRef, useState } from "react";
-import { FORMAAL, STARTVAERKTOEJER, ER_YOUTUBE, erVideoLink, rensLinks, rensMærker, alleMærker, nytOpslag, udtrækJson, idag } from "./model.js";
+import React, { useEffect, useRef, useState } from "react";
+import { FORMAAL, STARTVAERKTOEJER, ER_YOUTUBE, erVideoLink, erWebadresse, normaliserUrl, rensLinks, rensMærker, alleMærker, nytOpslag, udtrækJson, idag } from "./model.js";
 import { websitePrompt, videoPrompt, videoTekstUdenAI } from "./prompts.js";
 import { spørgClaude, hentSideTekst, hentYouTubeInfo, medDetalje } from "./data.js";
 import { gemNavn } from "./lager.js";
 import { LinkFelter, VoksendeTekst, FORMAALFARVE } from "./Opslag.jsx";
 import MaerkeFelt from "./MaerkeFelt.jsx";
+import BilledeFelt from "./BilledeFelt.jsx";
+import { hentAutoBillede, skalér } from "./billeder.js";
 
 function Status({ tekst }) {
   return (
@@ -53,11 +55,62 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
   const [arbejder, setArbejder] = useState("");
   const [gemmer, setGemmer] = useState(false);
 
+  const [billede, setBillede] = useState(null); // data-URL
+  const [henterBillede, setHenterBillede] = useState(false);
+  const billedeValgt = useRef(false); // brugeren har selv lagt et billede ind eller fjernet det
+  const hentNr = useRef(0); // et svar for et ældre link ignoreres
+
   const forslagVaerktoejer = [...new Set([...STARTVAERKTOEJER, ...alleMærker(opslag, "vaerktoejer")])];
   const forslagFag = alleMærker(opslag, "fag");
   const video = art === "Video";
 
   const valgtSelv = useRef(false); // brugeren har selv valgt art med knapperne
+
+  /* Henter billedet i baggrunden, når det første link er gyldigt og har ligget stille et øjeblik */
+  const førsteUrl = links[0] ? links[0].url : "";
+  useEffect(() => {
+    if (billedeValgt.current) return;
+    const url = normaliserUrl(førsteUrl);
+    if (!erWebadresse(url) || !new URL(url).hostname.includes(".")) return;
+    const nr = ++hentNr.current;
+    const t = setTimeout(async () => {
+      setHenterBillede(true);
+      const b = await hentAutoBillede(url, art);
+      if (hentNr.current !== nr) return;
+      setBillede(b);
+      setHenterBillede(false);
+    }, 600);
+    return () => {
+      clearTimeout(t);
+      hentNr.current++;
+      setHenterBillede(false);
+    };
+  }, [førsteUrl, art]);
+
+  function eksterntBillede(dataUrl) {
+    billedeValgt.current = true; // et eget billede stopper den automatiske hentning
+    hentNr.current++;
+    setHenterBillede(false);
+    setBillede(dataUrl);
+  }
+
+  /* Ctrl+V med et billede på udklipsholderen */
+  useEffect(() => {
+    async function indsæt(e) {
+      const fil = [...((e.clipboardData && e.clipboardData.items) || [])]
+        .find((i) => i.kind === "file" && i.type.startsWith("image/"));
+      const blob = fil && fil.getAsFile();
+      if (!blob) return;
+      e.preventDefault();
+      try {
+        eksterntBillede(await skalér(blob));
+      } catch {
+        setFejl("Billedet på udklipsholderen kunne ikke læses.");
+      }
+    }
+    document.addEventListener("paste", indsæt);
+    return () => document.removeEventListener("paste", indsæt);
+  }, []);
 
   /* Alt, AI'en har skrevet, eller som hører til den anden art, ryddes: en video må
      kun beskrives ud fra det, afsenderen selv har skrevet. */
@@ -210,7 +263,8 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
           dato,
           links: renset.links,
           kilde,
-        })
+        }),
+        billede
       );
     } finally {
       setGemmer(false);
@@ -279,6 +333,17 @@ export default function Formular({ navn: startNavn, opslag = [], onGem, onAnnull
           links={links}
           onChange={rettLinks}
           overskrift={video ? "Link til videoen — fx i Panopto, Teams eller YouTube" : "Link til websitet"}
+        />
+        <BilledeFelt
+          billede={billede}
+          henter={henterBillede}
+          onNy={eksterntBillede}
+          onFjern={() => eksterntBillede(null)}
+          hjælp={
+            video
+              ? "Hentes automatisk fra YouTube og lignende. Panopto og Teams har ikke billeder, der kan hentes, så brug dit eget (upload eller Ctrl+V)."
+              : "Hentes automatisk fra websitet. Du kan også bruge dit eget billede (upload eller Ctrl+V)."
+          }
         />
       </Trin>
 

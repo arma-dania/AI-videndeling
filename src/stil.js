@@ -20,16 +20,16 @@ export const STIL = `
 /* Topbjælke */
 .vd-top { background:var(--acc); color:#fff; }
 .vd-top-ind { max-width:980px; margin:0 auto; padding:18px 22px;
-  display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+  display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .vd-top-venstre { display:flex; align-items:center; gap:14px; min-width:0; }
 .vd-top-logo { background:#fff; border-radius:4px; padding:6px 10px; display:flex; flex:none; }
 .vd-top-logo img { height:34px; width:auto; display:block; }
 .vd-mærke { font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:800;
-  font-size:23px; letter-spacing:-0.03em; line-height:1.1; margin:0; }
+  font-size:23px; letter-spacing:-0.03em; line-height:1.1; margin:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .vd-mærke span { display:block; font-family:"IBM Plex Mono",monospace; font-weight:400;
   font-size:11px; letter-spacing:0.14em; text-transform:uppercase; opacity:.82; margin-top:3px; }
 .vd-del { background:#fff; color:var(--acc-dyb); font-weight:600; font-size:15px;
-  padding:11px 20px; border-radius:999px; transition:transform .12s ease; }
+  padding:11px 20px; border-radius:999px; transition:transform .12s ease; flex:none; white-space:nowrap; }
 .vd-del:hover { transform:translateY(-1px); }
 
 /* Indhold */
@@ -77,6 +77,14 @@ export const STIL = `
 .vd-post { border:1px solid var(--linje); border-radius:5px; padding:20px 20px 16px; background:#fff;
   transition:box-shadow .6s ease, border-color .6s ease; }
 .vd-post.vd-ny { border-color:var(--acc); box-shadow:0 0 0 3px var(--acc-lys); }
+.vd-billede { display:block; text-decoration:none; color:inherit; margin:-20px -20px 14px; border-radius:5px 5px 0 0; overflow:hidden;
+  aspect-ratio:16/9; background:var(--acc-lys); }
+.vd-billede img { display:block; width:100%; aspect-ratio:16/9; object-fit:cover; }
+.vd-standardbillede { width:100%; height:100%; display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:6px; color:var(--acc-dyb); }
+.vd-standardikon { font-size:38px; line-height:1; }
+.vd-standardtekst { font-family:"IBM Plex Mono",monospace; font-size:11px; letter-spacing:.14em;
+  text-transform:uppercase; }
 .vd-hoved { font-family:"IBM Plex Mono",monospace; font-size:12px; line-height:1.5;
   display:flex; gap:9px; flex-wrap:wrap; margin-bottom:10px; }
 .vd-hoved .d { color:var(--graa); }
@@ -112,6 +120,13 @@ export const STIL = `
 .vd-tom { padding:60px 0; text-align:center; color:var(--graa); }
 .vd-tom h3 { font-family:"Bricolage Grotesque",system-ui,sans-serif; font-weight:600;
   font-size:22px; color:var(--blaek); margin:0 0 8px; }
+
+/* Billede i formular og redigering */
+.vd-forhaand { display:block; width:100%; max-width:360px; aspect-ratio:16/9; object-fit:cover;
+  border:1px solid var(--linje); border-radius:4px; margin-bottom:10px; }
+.vd-billedknapper { display:flex; gap:8px; flex-wrap:wrap; }
+.vd-filknap { display:inline-flex; align-items:center; cursor:pointer; }
+.vd-filknap:focus-within { border-color:var(--acc); outline:2px solid var(--acc); outline-offset:2px; }
 
 /* Formular */
 .vd-form { max-width:640px; padding:38px 0 0; }
@@ -202,6 +217,12 @@ textarea.vd-lang { min-height:150px; font-size:14px; }
   .vd-liste { grid-template-columns:1fr; }
 }
 @media (max-width:620px) {
+  .vd-top-ind { padding:14px 16px; gap:10px; }
+  .vd-top-venstre { gap:10px; }
+  .vd-top-logo { padding:5px 8px; }
+  .vd-top-logo img { height:26px; }
+  .vd-mærke { font-size:18px; }
+  .vd-del { padding:9px 14px; font-size:14px; }
   .vd-todelt { grid-template-columns:1fr; }
   .vd-linkrække { flex-wrap:wrap; padding-bottom:12px; margin-bottom:12px;
     border-bottom:1px dashed var(--linje); }
